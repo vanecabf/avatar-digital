@@ -1,0 +1,13 @@
+.env
+.env.*
+node_modules/
+.DS_Store
+Thumbs.db
+# Grabaciones de personas: no se suben
+*.mp4
+*.mov
+*.webm
+*.m4v
+*.wav
+*.mp3
+*.m4a

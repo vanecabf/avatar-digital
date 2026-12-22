@@ -1,0 +1,81 @@
+# Avatar digital: idea, especificaciones y plan
+
+Dec 22, 2026 · @Vane
+
+## La idea
+
+Una aplicación web que convierte un guion y una voz en un vídeo corto de un avatar que habla. La usaremos nosotros y también otras personas, sin tarjeta gráfica y sin suscripción: la parte pesada se hace en fal.ai y se paga por vídeo creado.
+
+Los vídeos son **cortos, con voz y de 24 segundos como máximo**.
+
+## El caso en números
+
+Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuestro, o **1,36 $** si partimos de una foto. Los dos precios incluyen la voz clonada.
+
+| Vídeos al mes | Desde un vídeo nuestro (LatentSync) | Desde una foto (Kling) |
+| --- | --- | --- |
+| 1 | 0,21 $ | 1,36 $ |
+| 10 | 2,09 $ | 13,58 $ |
+| 50 | 10,45 $ | 67,89 $ |
+| 200 | 41,80 $ | 271,56 $ |
+
+- **Frente a una suscripción:** el plan Creator de HeyGen cuesta [29 $ al mes](https://www.heygen.com/pricing), se use o no. Con LatentSync gastamos menos hasta unos 138 vídeos al mes; con Kling, solo hasta unos 21.
+- **Repeticiones:** cada intento se paga. Si hay que generar un vídeo dos veces, su coste se dobla.
+- **Servidor:** el plan gratuito de Cloudflare Workers admite [100.000 peticiones al día](https://developers.cloudflare.com/workers/platform/pricing/), suficiente para empezar sin sumar coste.
+- **Impuestos y cambio de moneda:** no están incluidos.
+
+## Especificaciones de la versión 1
+
+**Tiene que hacer**
+
+- Partir de un vídeo corto de la persona o de una foto de frente.
+- Usar una voz grabada en el momento o un archivo de audio.
+- Exportar el vídeo en cuadrado, vertical u horizontal.
+- Funcionar en el navegador, sin instalar nada y en cualquier ordenador.
+- Ofrecer un ensayo gratis en el dispositivo y un vídeo realista con fal.ai.
+- Mostrar el coste antes de crear cada vídeo.
+
+**No hace todavía**
+
+- Leer un guion con nuestra voz clonada.
+- Movimiento realista de toda la cara: hoy se deforma la foto, no se genera vídeo con IA.
+- Encontrar los ojos y la boca automáticamente.
+
+**Límites que nos ponemos**
+
+- Duración: 24 segundos como máximo por vídeo. Coste: unos 0,21 $ por vídeo y nada si no se usa.
+- La clave de fal.ai se guarda en un servidor, nunca en la página: [quien abra la página podría verla](https://fal.ai/docs/documentation/model-apis/inference/proxy-setup) y gastar nuestro saldo.
+- Cada usuario tiene un máximo de vídeos, para que nadie agote el saldo.
+- Avisamos de que la cara y la voz se envían a fal.ai al crear el vídeo realista. El ensayo gratis no envía nada.
+- Solo se usan caras y voces propias o con permiso.
+
+## Opciones en fal.ai y lo que cuestan
+
+fal.ai no es un modelo: es un servicio que alquila muchos modelos, y el precio depende de cuál se elija. Lo más barato es grabar una vez un vídeo corto de la persona y cambiarle solo los labios en cada mensaje nuevo.
+
+| Modelo | Parte de | Precio en fal.ai | Vídeo de 24 s |
+| --- | --- | --- | --- |
+| [LatentSync](https://fal.ai/models/fal-ai/latentsync) | Un vídeo de la persona y un audio | 0,20 $ por vídeo de hasta 40 s | 0,20 $ |
+| [Kling AI Avatar v2 Standard](https://fal.ai/models/fal-ai/kling-video/ai-avatar/v2/standard) | Una foto y un audio | 0,0562 $ por segundo | 1,35 $ |
+| [VEED Fabric 1.0](https://fal.ai/models/veed/fabric-1.0), 480p | Una foto y un audio | 0,08 $ por segundo | 1,92 $ |
+| [Chatterbox Multilingual](https://fal.ai/models/fal-ai/chatterbox/text-to-speech/multilingual) (voz clonada en español) | Un texto y una muestra de voz | 0,025 $ por 1.000 caracteres | 0,01 $ |
+
+Son precios de lista en dólares, consultados en diciembre de 2026. El de la voz supone unos 360 caracteres para 24 segundos. Chatterbox admite [300 caracteres por petición](https://fal.ai/models/fal-ai/chatterbox/text-to-speech/multilingual/api), así que un guion de 24 segundos puede necesitar dos.
+
+Falta comprobar la calidad con nuestra cara y nuestra voz.
+
+## Plan por sesiones
+
+| Sesión | Qué añadimos | Qué podremos ejecutar al acabar |
+| --- | --- | --- |
+| 1 (hecha) | Foto, voz grabada, labios y exportación, sin coste | Un ensayo del avatar en el navegador |
+| 2 | Conexión con fal.ai y coste a la vista | Un vídeo realista con nuestra voz grabada |
+| 3 | Voz clonada | Escribir un texto y recibir el vídeo |
+| 4 | Acceso de usuarios, límites y aviso de privacidad | Una versión que pueden probar otras personas |
+| 5 | Subtítulos y guiones con IA | De una idea a un vídeo en una pantalla |
+
+## Lo que falta por decidir
+
+1. ¿Nos convence la calidad de LatentSync? Empezamos por un vídeo nuestro; la foto con Kling queda como alternativa.
+2. ¿Para qué se usará en el día a día? Por ejemplo, vídeos para redes, mensajes a clientes o formación.
+3. ¿Quién paga los vídeos de los demás: nosotros con un límite, o cada usuario?

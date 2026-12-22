@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avatar con vuestro vídeo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc53d,#221a06);--ink:light-dark(#1c1503,#fff3d1);--panel:light-dark(#fff,#33280d);--line:light-dark(#1c150355,#fff3d155);--hot:light-dark(#c8202f,#ff7a70);--onhot:light-dark(#fff,#2a0606);--soft:light-dark(#fff0c9,#46380f)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:24px max(16px,3vw) 40px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:800;margin:0 0 6px}
+header p{margin:0 0 20px;max-width:62ch}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+section{background:var(--panel);border-radius:18px;padding:18px 20px}
+.wide{grid-column:1/-1}
+h2{font-size:21px;line-height:1.2;font-weight:800;margin:0 0 6px}
+section p{margin:0 0 12px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.btn,a.btn{font:500 16px/1.2 Rubik,system-ui,sans-serif;min-height:44px;padding:10px 16px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.main{background:var(--hot);border-color:var(--hot);color:var(--onhot)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+:focus-visible,.btn:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+textarea,input[type=password]{width:100%;font:16px/1.45 Rubik,system-ui,sans-serif;padding:11px 12px;border-radius:12px;border:2px solid var(--line);background:var(--soft);color:var(--ink);margin:4px 0 10px}
+video{width:100%;max-height:320px;border-radius:12px;background:#0c5c63;display:block;margin-bottom:12px}
+audio{width:100%;margin-top:10px}
+#result video{max-height:60vh}
+.state{font-weight:500;margin:10px 0 0!important}
+#msg{font-weight:500;margin:12px 0 0;min-height:1.5em}
+.note{font-size:14px!important;margin:10px 0 0!important}
+a{color:inherit}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Avatar con vuestro vídeo</h1>
+<p>Un vídeo vuestro que se graba una vez, un audio nuevo para cada mensaje y fal.ai ajusta los labios. Máximo 24 segundos.</p>
+</header>
+<div class="cols">
+
+<section>
+<h2>Vídeo base</h2>
+<p>De 24 a 40 segundos, mirando a cámara, con buena luz, la cara entera y sin taparse la boca.</p>
+<video id="base" controls playsinline muted></video>
+<div class="row">
+<label class="btn"><input type="file" id="video-file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.m4v">Elegir vídeo</label>
+<button id="cam">Grabar con la cámara</button>
+</div>
+<p class="state" id="video-state" role="status">Falta el vídeo.</p>
+</section>
+
+<section>
+<h2>Voz</h2>
+<label for="script">Guion, para leerlo mientras grabas</label>
+<textarea id="script" rows="4">¡Hola! Somos Vane y Ale. Este vídeo no lo hemos grabado: nuestro avatar mueve los labios con un audio nuevo.</textarea>
+<div class="row">
+<button id="mic">Grabar mi voz</button>
+<label class="btn"><input type="file" id="audio-file" accept="audio/*">Elegir audio</label>
+</div>
+<audio id="voice" controls hidden></audio>
+<p class="state" id="audio-state" role="status">Falta la voz.</p>
+</section>
+
+<section class="wide">
+<h2>Crear</h2>
+<label for="fal-key">Clave de fal.ai</label>
+<input type="password" id="fal-key" autocomplete="off" spellcheck="false" placeholder="Pégala aquí">
+<div class="row"><button id="go" class="main" disabled>Crear vídeo por 0,20 $</button><span id="spent"></span></div>
+<p id="msg" role="status"></p>
+<div id="result" hidden><video id="final" controls playsinline></video><div class="row"><a id="save" class="btn main" target="_blank" rel="noopener">Guardar vídeo</a></div></div>
+<p class="note">La clave no se guarda: se borra al cerrar esta página. No compartas este archivo con la clave escrita ni la envíes por chat.</p>
+<p class="note">Al crear el vídeo, la grabación y el audio se envían a fal.ai, con la petición de borrarlos al cabo de un día. Usa solo caras y voces propias o con permiso.</p>
+</section>
+</div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id), MAX=24, MAXV=40, PRICE=0.20, MODEL='fal-ai/latentsync', DAY=JSON.stringify({expiration_duration_seconds:86400});
+let video=null, audio=null, rec=null, busy=false, spent=0, pending=null;
+const say=(id,t)=>$(id).textContent=t, secs=n=>`${Math.round(n)} s`, wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+function sync(){
+  $('go').disabled=busy||!!rec||!(pending||(video&&audio&&$('fal-key').value.trim()));
+  $('go').textContent=pending&&!busy?'Seguir esperando el vídeo':'Crear vídeo por 0,20 $';
+  $('cam').textContent=rec?.kind==='cam'?'Terminar':'Grabar con la cámara';$('mic').textContent=rec?.kind==='mic'?'Terminar':'Grabar mi voz';
+  $('cam').disabled=busy||rec?.kind==='mic';$('mic').disabled=busy||rec?.kind==='cam';$('video-file').disabled=$('audio-file').disabled=busy||!!rec;
+}
+$('fal-key').addEventListener('input',sync);
+
+/* ---------- Vídeo base ---------- */
+function readDuration(url){return new Promise((ok,no)=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;
+  v.onloadedmetadata=()=>{if(isFinite(v.duration))return ok(v.duration);v.ondurationchange=()=>isFinite(v.duration)&&ok(v.duration);v.currentTime=1e7}; // las grabaciones WebM no traen la duración
+  v.onerror=()=>no(new Error('formato'));setTimeout(()=>no(new Error('tiempo')),15000);v.src=url})}
+async function setVideo(blob,name,known){
+  const url=URL.createObjectURL(blob);let d=known;
+  try{d=d||await readDuration(url)}catch(e){d=null}
+  if(blob.size>90e6){video=null;say('video-state','El vídeo pesa más de 90 MB. Grábalo en 1080p o recórtalo.')}
+  else if(d===null){video=null;say('video-state','No puedo leer ese vídeo. Prueba con un MP4. En iPhone: Ajustes, Cámara, Formatos, «El más compatible».')}
+  else if(d>MAXV+.5){video=null;say('video-state',`Dura ${secs(d)}. Recórtalo a ${MAXV} s o menos: a partir de ahí cambia el precio.`)}
+  else if(d<3){video=null;say('video-state','Es demasiado corto. Graba al menos unos segundos; lo ideal son 24.')}
+  else{video={blob,name,d};say('video-state',d<MAX-1?`Listo (${secs(d)}). Si el audio dura más, los gestos se repetirán.`:`Listo (${secs(d)}).`)}
+  const old=$('base').src;$('base').srcObject=null;$('base').src=url;if(old.startsWith('blob:'))URL.revokeObjectURL(old);
+  sync();
+}
+$('video-file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){say('video-state','Leyendo el vídeo…');setVideo(f,f.name)}};
+
+function record(kind,stream,limit,types,stateId,done){
+  const type=types.find(t=>MediaRecorder.isTypeSupported(t)),r=new MediaRecorder(stream,{...(type&&{mimeType:type}),...(kind==='cam'&&{videoBitsPerSecond:6e6})}),parts=[],t0=performance.now();
+  let took=0;rec={kind,stop(){if(r.state!=='inactive'){took=(performance.now()-t0)/1000;r.stop()}}};
+  const iv=setInterval(()=>{const s=(performance.now()-t0)/1000;say(stateId,`Grabando: ${Math.floor(s)} de ${limit} s`);if(s>=limit)rec?.stop()},200);
+  r.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  r.onstop=()=>{clearInterval(iv);stream.getTracks().forEach(t=>t.stop());rec=null;done(new Blob(parts,{type:(r.mimeType||type||'').split(';')[0]}),took||(performance.now()-t0)/1000);sync()};
+  r.start(1000);sync();
+}
+$('cam').onclick=async()=>{
+  if(rec){rec.stop();return}
+  let s;try{s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}}})}catch(e){say('video-state','No tengo acceso a la cámara. Permítelo en el navegador o elige un vídeo grabado con el móvil.');return}
+  $('base').src='';$('base').removeAttribute('src');$('base').srcObject=s;$('base').play().catch(()=>{});video=null;
+  record('cam',s,30,['video/mp4;codecs=avc1.42E01F','video/webm;codecs=vp8','video/webm'],'video-state',(b,t)=>setVideo(b,b.type.includes('mp4')?'base.mp4':'base.webm',t));
+};
+
+/* ---------- Voz: siempre se convierte a WAV mono y se limita a 24 s ---------- */
+function wav(buf,limit){
+  const sr=buf.sampleRate,n=Math.min(buf.length,Math.floor(limit*sr)),ch=buf.numberOfChannels,v=new DataView(new ArrayBuffer(44+n*2)),str=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*2,true);
+  const d=[];for(let c=0;c<ch;c++)d.push(buf.getChannelData(c));let peak=0;
+  for(let i=0;i<n;i++){let s=0;for(const x of d)s+=x[i];s/=ch;peak=Math.max(peak,Math.abs(s));v.setInt16(44+i*2,Math.max(-1,Math.min(1,s))*32767,true)}
+  return {blob:new Blob([v.buffer],{type:'audio/wav'}),d:n/sr,peak};
+}
+let ac;
+async function setAudio(blob,label){
+  audio=null;$('voice').hidden=true;
+  try{ac=ac||new AudioContext();const b=await ac.decodeAudioData(await blob.arrayBuffer()),w=wav(b,MAX);
+    if(w.peak<.01)say('audio-state','El audio no tiene sonido. Comprueba el micrófono.');
+    else if(w.d<1)say('audio-state','El audio es demasiado corto.');
+    else{audio=w;$('voice').src=URL.createObjectURL(w.blob);$('voice').hidden=false;say('audio-state',b.duration>MAX+.3?`El audio dura ${secs(b.duration)}. Usaré solo los primeros ${MAX} s.`:`${label} (${secs(w.d)}).`)}
+  }catch(e){say('audio-state','No puedo leer ese audio. Prueba con MP3, WAV o M4A.')}
+  sync();
+}
+$('audio-file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setAudio(f,'Audio listo')};
+$('mic').onclick=async()=>{
+  if(rec){rec.stop();return}
+  let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){say('audio-state','No tengo acceso al micrófono. Permítelo en el navegador o elige un audio.');return}
+  $('voice').pause();record('mic',s,MAX,['audio/webm;codecs=opus','audio/mp4'],'audio-state',b=>setAudio(b,'Grabación lista'));
+};
+
+/* ---------- fal.ai ---------- */
+class FalError extends Error{constructor(status,body){super('fal');this.status=status;this.body=body}}
+async function fal(url,opt={}){
+  const r=await fetch(url,{...opt,headers:{Authorization:'Key '+$('fal-key').value.trim(),Accept:'application/json',...(opt.body&&{'Content-Type':'application/json'}),...opt.headers}});
+  const text=await r.text();let body;try{body=JSON.parse(text)}catch(e){body=text}
+  if(!r.ok)throw new FalError(r.status,body);return body;
+}
+async function upload(blob,name){
+  const t=await fal('https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3',{method:'POST',body:JSON.stringify({content_type:blob.type,file_name:name}),headers:{'X-Fal-Object-Lifecycle':DAY}});
+  const r=await fetch(t.upload_url,{method:'PUT',body:blob,headers:{'Content-Type':blob.type}});if(!r.ok)throw new FalError(r.status,'subida');
+  return t.file_url;
+}
+function explain(e){
+  if(!(e instanceof FalError))return 'No he podido conectar con fal.ai. Comprueba internet y vuelve a intentarlo.';
+  const d=typeof e.body==='string'?e.body:JSON.stringify(e.body?.detail??e.body??'');
+  if(/balance|locked|exhausted/i.test(d))return 'La cuenta de fal.ai no tiene saldo. Cárgalo en fal.ai y vuelve a intentarlo.';
+  if(e.status===401||e.status===403)return 'fal.ai no acepta esa clave. Cópiala otra vez, entera.';
+  if(e.status===422)return 'fal.ai no ha podido usar el vídeo o el audio. Comprueba que la cara se ve entera todo el tiempo. Detalle: '+d.slice(0,220);
+  return `fal.ai ha devuelto un error (${e.status}). Prueba más tarde. Detalle: ${d.slice(0,220)}`;
+}
+const stamp=t=>{const s=Math.round((Date.now()-t)/1000);return s<60?`${s} s`:`${Math.floor(s/60)} min ${s%60} s`};
+async function follow(){
+  const base=`https://queue.fal.run/${MODEL}/requests/${pending.id}`;let fails=0;
+  for(;;){
+    let s;
+    try{s=await fal(base+'/status');fails=0}
+    catch(e){if(e instanceof FalError&&e.status<500&&e.status!==429){throw e}if(++fails>8)throw e;await wait(4000);continue}
+    if(s.status==='COMPLETED')break;
+    say('msg',s.status==='IN_PROGRESS'?`Ajustando los labios… ${stamp(pending.t)}`:`En cola en fal.ai… ${stamp(pending.t)}`);
+    await wait(2500);
+  }
+  return fal(base);
+}
+$('go').onclick=async()=>{
+  busy=true;sync();
+  try{
+    if(!pending){
+      $('result').hidden=true;
+      if(!video.url){say('msg','Subiendo el vídeo…');video.url=await upload(video.blob,video.name)}
+      if(!audio.url){say('msg','Subiendo la voz…');audio.url=await upload(audio.blob,'voz.wav')}
+      const input={video_url:video.url,audio_url:audio.url};if(audio.d>video.d)input.loop_mode='pingpong';
+      const q=await fal(`https://queue.fal.run/${MODEL}`,{method:'POST',body:JSON.stringify(input),headers:{'X-Fal-Object-Lifecycle-Preference':DAY}});
+      pending={id:encodeURIComponent(q.request_id),t:Date.now()};
+    }
+    const out=await follow(),url=out.video?.url;
+    if(!/^https:\/\//.test(url||''))throw new FalError(500,'La respuesta no trae ningún vídeo');
+    const took=stamp(pending.t);pending=null;spent+=PRICE;say('spent',`Gasto aproximado en esta sesión: ${spent.toFixed(2).replace('.',',')} $`);
+    $('final').src=url;$('save').href=url;$('save').removeAttribute('download');$('result').hidden=false;
+    say('msg',`Vídeo creado en ${took}. Guárdalo hoy: fal.ai lo borrará al cabo de un día.`);
+    try{const b=await (await fetch(url)).blob(),u=URL.createObjectURL(b);$('save').href=u;$('save').download=`avatar-${Date.now()}.mp4`}catch(e){/* el enlace directo sigue sirviendo */}
+  }catch(e){
+    const net=!(e instanceof FalError);
+    if(e instanceof FalError&&e.status!==401&&e.status!==403)pending=null;
+    say('msg',explain(e)+(pending&&net?' El vídeo ya está encargado: pulsa «Seguir esperando el vídeo» y no se cobrará otra vez.':''));
+  }
+  busy=false;sync();
+};
+addEventListener('beforeunload',e=>{if(busy||pending)e.preventDefault()});
+sync();
+}
+</script>
+</body>
+</html>

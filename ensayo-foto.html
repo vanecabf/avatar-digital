@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avatar que habla</title>
+<meta name="claude:search" content="Herramienta en español para hacer hablar a una foto. Se sube un retrato, se colocan los ojos y la boca, se graba o sube una voz y se exporta un vídeo con los labios en movimiento. Escenario grande con el avatar a un lado y tres pasos al otro, sobre fondo amarillo. También: avatar digital, talking photo, lip sync gratis.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc53d,#221a06);--ink:light-dark(#1c1503,#fff3d1);--panel:light-dark(#fff,#33280d);--line:light-dark(#1c150333,#fff3d133);--hot:light-dark(#c8202f,#ff7a70);--onhot:light-dark(#fff,#2a0606);--soft:light-dark(#fff0c9,#46380f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:auto;padding:24px max(16px,3vw) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px 32px;align-items:start}
+header{grid-column:1/-1}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 6px;text-wrap:balance}
+header p{margin:0;max-width:60ch}
+#stage{position:sticky;top:16px}
+#frame{position:relative;margin:auto;width:fit-content;max-width:100%;line-height:0;border-radius:18px;overflow:hidden;background:#0c5c63}
+canvas#out{display:block;max-width:100%;max-height:66vh;width:auto;height:auto}
+.dot{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;min-height:0;border:0;background:none;touch-action:none;cursor:grab}
+.dot::after{content:"";position:absolute;inset:13px;border-radius:50%;border:3px solid #fff;background:#c8202f;box-shadow:0 0 0 2px #0008}
+#rec{position:absolute;left:12px;top:12px;background:#c8202f;color:#fff;font:500 14px/1 Rubik,sans-serif;padding:8px 12px;border-radius:99px}
+#msg{min-height:3em;margin:10px 0 0;text-align:center;font-weight:500}
+section{background:var(--panel);border-radius:18px;padding:18px 20px;margin-bottom:14px}
+h2{font-size:21px;line-height:1.2;font-weight:800;margin:0 0 6px}
+section p{margin:0 0 12px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.btn,select{font:500 16px/1.2 Rubik,system-ui,sans-serif;min-height:44px;padding:10px 16px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+select{max-width:100%;background:var(--panel)}
+button.main{background:var(--hot);border-color:var(--hot);color:var(--onhot)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+:focus-visible,.btn:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+textarea{width:100%;font:16px/1.45 Rubik,system-ui,sans-serif;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--soft);color:var(--ink);resize:vertical;margin-bottom:10px}
+label.sl{display:grid;grid-template-columns:9em minmax(0,1fr);align-items:center;gap:10px;min-height:44px;font-size:15px}
+input[type=range]{width:100%;accent-color:var(--hot);height:32px}
+label.ck{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
+.note{font-size:14px;margin:10px 0 0!important}
+video{max-width:100%;max-height:300px;border-radius:12px;display:block;margin:12px 0}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#stage{position:static}canvas#out{max-height:48vh}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Avatar que habla</h1>
+<p>Una foto, vuestra voz y un vídeo listo para enviar. Todo se procesa en este dispositivo: ni la foto ni el audio se suben a ningún sitio.</p>
+</header>
+
+<div id="stage">
+<div id="frame"><canvas id="out" width="720" height="720" role="img" aria-label="Avatar"></canvas><div id="dots" hidden></div><div id="rec" hidden></div></div>
+<p id="msg" role="status">Este es el personaje de ejemplo. Pulsa «Que hable» o pon tu foto.</p>
+</div>
+
+<div>
+<section>
+<h2>Cara</h2>
+<p>Mejor de frente, con buena luz y la boca cerrada.</p>
+<div class="row">
+<label class="btn"><input type="file" id="photo-file" accept="image/*">Elegir foto</label>
+<button id="adjust" aria-pressed="false">Colocar ojos y boca</button>
+<button id="demo">Personaje de ejemplo</button>
+</div>
+<label class="sl" for="zoom">Acercar <input type="range" id="zoom" min="1" max="3" step="0.02" value="1"></label>
+<label class="sl" for="amount">Abrir la boca <input type="range" id="amount" min="0.3" max="1.6" step="0.05" value="1"></label>
+<label class="ck"><input type="checkbox" id="blink" checked> Parpadear (mejor quitarlo si lleva gafas)</label>
+</section>
+
+<section>
+<h2>Voz</h2>
+<label for="script">Guion</label>
+<textarea id="script" rows="3">¡Hola! Somos Vane y Ale, y este es nuestro primer avatar. De momento soy un poco básico, pero en cada sesión voy a mejorar.</textarea>
+<div class="row">
+<button id="say" class="main">Que hable</button>
+<button id="mic">Grabar mi voz</button>
+<label class="btn"><input type="file" id="audio-file" accept="audio/*">Subir audio</label>
+</div>
+<div class="row" style="margin-top:10px"><label for="voice">Voz del dispositivo</label><select id="voice"></select></div>
+<p class="note">«Que hable» lee el guion con una voz sintética del dispositivo y sirve para ensayar. Para el vídeo hace falta un audio grabado o subido.</p>
+</section>
+
+<section>
+<h2>Vídeo</h2>
+<div class="row">
+<label for="format">Formato</label>
+<select id="format"><option value="720x720">Cuadrado</option><option value="720x1280">Vertical</option><option value="1280x720">Horizontal</option></select>
+<button id="play" disabled>Ver con mi audio</button>
+<button id="export" class="main" disabled>Crear vídeo</button>
+</div>
+<div id="result" hidden><video id="video" controls playsinline></video><button id="save" class="main">Guardar vídeo</button></div>
+<p class="note">Se graba en tiempo real: un audio de 30 segundos tarda 30 segundos. No cambies de pestaña mientras tanto.</p>
+</section>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id), out=$('out'), msg=t=>$('msg').textContent=t;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), smooth=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- Estado ---------- */
+let img={w:1000,h:1000}, pts=null, adjusting=false, audio=null, track=null, playing=null, busy=false, recorder=null, videoBlob=null, videoUrl=null;
+
+/* ---------- Dibujo: un sombreador deforma la foto (labios, mandíbula, párpados, cabeza) ---------- */
+const gl=out.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true});
+const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+const FS=`precision highp float;
+uniform sampler2D tex;uniform vec2 res,size,mid,mouth,eyeA,eyeB,sway;uniform float scale,mw,ang,cur,eyeAng,eyeD,op,rnd,lid,tilt;
+vec2 rot(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x+s*v.y,-s*v.x+c*v.y);}
+vec4 blinkEye(vec2 p,vec2 e){ // devuelve posición de origen y sombra de pestañas
+  vec2 q=rot(p-e,eyeAng)/eyeD;float hw=.25,hh=.105,H=.24;float k=1.-(q.x*q.x)/(hw*hw);
+  if(k<=0.||q.y<-H||q.y>hh*1.2)return vec4(p,0.,0.);
+  float arc=hh*sqrt(k),top=-arc,edge=mix(top,arc*.75,lid);
+  if(q.y>edge)return vec4(p,0.,0.);
+  float shade=smoothstep(.022,0.,edge-q.y)*lid*.45*k;
+  q.y=-H+(q.y+H)*(top+H)/(edge+H);
+  return vec4(e+rot(q*eyeD,-eyeAng),shade,1.);}
+void main(){
+  vec2 v=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);
+  vec2 p=(v-res*.5)/scale+mid;
+  vec2 face=mix((eyeA+eyeB)*.5,mouth,.45);
+  float w=exp(-dot(p-face,p-face)/(eyeD*eyeD*5.5));
+  vec2 neck=mouth+vec2(0.,eyeD*2.);
+  p=mix(p,neck+rot(p-neck,tilt)-sway*eyeD,w);
+  vec4 b=blinkEye(p,eyeA);if(b.w<.5)b=blinkEye(p,eyeB);p=b.xy;
+  vec2 q=rot(p-mouth,ang)/mw;
+  float near=exp(-dot(q,q)*.7);
+  q.x*=1.+rnd*.38*near;
+  float base=cur*max(0.,1.-q.x*q.x);q.y-=base;
+  float k=max(0.,1.-q.x*q.x*1.12),arch=pow(k,.65);
+  float up=.10*op*arch,dn=.62*op*arch,R=2.5,U=.75;
+  float jaw=.16*op*exp(-q.x*q.x*.55);
+  vec3 col;float inside=0.;
+  vec2 s=q;
+  if(q.y>=0.){float d=max(dn,0.);if(q.y<d)inside=1.;
+    if(q.y<R){float t=clamp((q.y-d)/(R-d),0.,1.);s.y=R*t;s.y-=jaw*sin(3.14159*t)*.5;s.y=max(s.y,0.);}}
+  else if(q.y>-U){if(-q.y<up)inside=1.;s.y=-U*clamp((-q.y-up)/(U-up),0.,1.);}
+  vec2 src=mouth+rot(vec2(s.x,s.y+base)*mw,-ang);
+  col=texture2D(tex,clamp(src/size,0.,1.)).rgb;
+  col*=1.-b.z;
+  if(op>.01){
+    float px=1.5/(scale*mw);
+    float a=smoothstep(-px,px*2.,min(q.y+up,dn-q.y))*step(.001,k);
+    float light=dot(texture2D(tex,clamp((mouth+rot(vec2(0.,-.62)*mw,-ang))/size,0.,1.)).rgb,vec3(.33));
+    vec3 inn=mix(vec3(.16,.03,.04),vec3(.30,.07,.08),smoothstep(0.,.5,q.y));
+    float tongue=smoothstep(1.,.75,length(vec2(q.x/.55,(q.y-dn-.02)/(.24*op+.02))));
+    inn=mix(inn,vec3(.66,.26,.27),tongue*.8);
+    float teethEnd=-up+.17*smoothstep(.05,.4,op)*(1.-.35*q.x*q.x);
+    float teeth=smoothstep(teethEnd+px*2.,teethEnd-px,q.y)*smoothstep(.82,.62,abs(q.x));
+    inn=mix(inn,vec3(.93,.90,.85)*(1.-.35*abs(q.x)),teeth*.92);
+    inn*=.55+.6*light;
+    inn*=.6+.4*smoothstep(0.,.10,min(q.y+up,dn-q.y));
+    col=mix(col,inn,a);
+  }
+  gl_FragColor=vec4(col,1.);
+}`;
+const U={};
+let ready=false;
+if(gl){
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.bindAttribLocation(pr,0,'a');gl.vertexAttribPointer(gl.getAttribLocation(pr,'a'),2,gl.FLOAT,false,0,0);
+  for(const n of ['res','size','mid','mouth','eyeA','eyeB','sway','scale','mw','ang','cur','eyeAng','eyeD','op','rnd','lid','tilt'])U[n]=gl.getUniformLocation(pr,n);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  ready=gl.getProgramParameter(pr,gl.LINK_STATUS);
+}
+if(!ready)msg('Este navegador no permite el dibujo acelerado (WebGL). Prueba con Chrome, Edge o Safari actualizados.');
+
+function setImage(c,points){img={w:c.width,h:c.height};pts=points;if(ready)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,c);placeDots()}
+
+/* Personaje de ejemplo, dibujado aquí mismo */
+function drawDemo(){
+  const c=document.createElement('canvas');c.width=c.height=1000;const g=c.getContext('2d');
+  const el=(x,y,a,b,f,r=0)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y,a,b,r,0,7);g.fill()};
+  const path=(f,d)=>{g.fillStyle=f;g.fill(new Path2D(d))};
+  g.fillStyle='#0f7c85';g.fillRect(0,0,1000,1000);el(500,470,430,430,'#1a979f');
+  path('#4a1d2b','M250 480C210 180 370 90 510 95C680 95 800 200 760 480C750 640 800 700 770 780L230 780C200 700 260 640 250 480Z');
+  path('#d9423a','M110 1000C130 840 290 790 400 770L600 770C710 790 870 840 890 1000Z');
+  path('#b5302c','M640 780C750 805 870 850 890 1000L720 1000C730 910 690 830 640 780Z');
+  path('#d99470','M415 650L585 650L600 790C560 850 440 850 400 790Z');
+  path('#c27d5c','M415 690C460 750 545 750 585 690L588 730C545 790 460 790 412 730Z');
+  el(290,470,34,56,'#e0a07c');el(710,470,34,56,'#cf8c69');
+  path('#eeb08a','M300 400C300 250 390 200 500 200C610 200 700 250 700 400C705 560 640 720 500 725C360 720 295 560 300 400Z');
+  path('#dd9973','M625 240C680 280 700 330 700 400C705 560 640 720 500 725C620 670 660 540 655 420C653 350 645 290 625 240Z');
+  path('#5d2737','M285 430C280 250 380 165 510 165C640 165 725 250 715 430C690 370 640 320 590 270C520 330 380 330 330 345C305 370 295 400 285 430Z');
+  el(365,540,44,28,'#e8927a');el(635,540,44,28,'#d6806a');
+  for(const x of [405,595]){el(x,430,44,27,'#fffaf0');el(x+2,431,22,24,'#3a2416');el(x+2,431,11,13,'#120a06');el(x-6,421,7,7,'#fff');
+    g.strokeStyle='#3b1722';g.lineWidth=8;g.lineCap='round';g.beginPath();g.ellipse(x,432,47,31,0,Math.PI*1.04,Math.PI*1.96);g.stroke();
+    g.lineWidth=13;g.beginPath();g.ellipse(x,395,52,30,0,Math.PI*1.15,Math.PI*1.85);g.stroke()}
+  path('#cf8662','M500 440C508 485 535 515 525 532C515 546 485 546 474 532C492 536 506 528 500 440Z');
+  path('#b83a42','M418 612C450 596 480 590 500 598C520 590 550 596 582 612Z');
+  path('#cf5257','M418 612L582 612C560 645 530 652 500 652C470 652 440 645 418 612Z');
+  return c;
+}
+function useDemo(){setImage(drawDemo(),{ml:[418,612],mr:[582,612],mc:[500,612],el:[405,430],er:[595,430]});$('zoom').value=1.1}
+
+/* ---------- Encuadre ---------- */
+let hold=null; // encuadre fijo mientras se arrastra un punto
+function view(){
+  if(hold)return hold;
+  const s=Math.max(out.width/img.w,out.height/img.h)*(+$('zoom').value);
+  const fx=(pts.ml[0]+pts.mr[0]+pts.el[0]+pts.er[0])/4, fy=(pts.ml[1]+pts.mr[1]+pts.el[1]+pts.er[1])/4;
+  const hw=out.width/2/s, hh=out.height/2/s;
+  return {s,x:clamp(fx,hw,img.w-hw),y:clamp(fy,hh,img.h-hh)};
+}
+let mouth={o:0,r:0}, nextBlink=1.5, lastT=0;
+function draw(ms){
+  requestAnimationFrame(draw);
+  if(!ready||!pts)return;
+  const t=ms/1000, dt=Math.min(.1,t-lastT);lastT=t;
+  let target={o:0,r:0};
+  if(playing)target=playing.mouthAt();
+  const f=target.o>mouth.o?1-Math.exp(-dt*32):1-Math.exp(-dt*20);
+  mouth.o+=(target.o-mouth.o)*f;mouth.r+=(target.r-mouth.r)*(1-Math.exp(-dt*14));
+  let lid=0;
+  if($('blink').checked&&!adjusting){const d=t-nextBlink;if(d>.22)nextBlink=t+1.8+Math.random()*3.2;else if(d>0)lid=d<.08?smooth(0,.08,d):1-smooth(.1,.22,d)}
+  const live=adjusting||calm?0:1, talk=playing?1:.55;
+  const v=view();
+  const {ml,mr,el,er}=pts, L=Math.hypot(mr[0]-ml[0],mr[1]-ml[1])||1, D=Math.hypot(er[0]-el[0],er[1]-el[1])||1;
+  gl.viewport(0,0,out.width,out.height);
+  gl.uniform2f(U.res,out.width,out.height);gl.uniform2f(U.size,img.w,img.h);gl.uniform2f(U.mid,v.x,v.y);gl.uniform1f(U.scale,v.s);
+  gl.uniform2f(U.mouth,(ml[0]+mr[0])/2,(ml[1]+mr[1])/2);gl.uniform1f(U.mw,L/2);{const a=Math.atan2(mr[1]-ml[1],mr[0]-ml[0]),x=pts.mc[0]-(ml[0]+mr[0])/2,y=pts.mc[1]-(ml[1]+mr[1])/2;gl.uniform1f(U.cur,(y*Math.cos(a)-x*Math.sin(a))/(L/2))}gl.uniform1f(U.ang,Math.atan2(mr[1]-ml[1],mr[0]-ml[0]));
+  gl.uniform2f(U.eyeA,...el);gl.uniform2f(U.eyeB,...er);gl.uniform1f(U.eyeAng,Math.atan2(er[1]-el[1],er[0]-el[0]));gl.uniform1f(U.eyeD,D);
+  gl.uniform1f(U.op,adjusting?0:clamp(mouth.o*+$('amount').value,0,1.4));gl.uniform1f(U.rnd,adjusting?0:mouth.r);gl.uniform1f(U.lid,lid);
+  gl.uniform1f(U.tilt,live*talk*(.022*Math.sin(t*.9)+.014*Math.sin(t*2.3+1)));
+  gl.uniform2f(U.sway,live*talk*(.035*Math.sin(t*.7)+.015*Math.sin(t*1.9)),live*(talk*.022*Math.sin(t*1.3+2)-mouth.o*.02));
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+
+/* ---------- Puntos de ojos y boca ---------- */
+const names={el:'Ojo izquierdo de la imagen',er:'Ojo derecho de la imagen',ml:'Comisura izquierda',mr:'Comisura derecha',mc:'Centro de la boca, donde se juntan los labios'};
+const dots={};
+for(const k in names){const b=document.createElement('button');b.className='dot';b.id='dot-'+k;b.setAttribute('aria-label',names[k]);b.title=names[k];$('dots').append(b);dots[k]=b;
+  const move=(x,y)=>{pts[k]=[clamp(x,0,img.w),clamp(y,0,img.h)];placeDots()};
+  b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);hold=view();e.preventDefault();b.focus()});
+  b.addEventListener('pointermove',e=>{if(!b.hasPointerCapture(e.pointerId))return;const r=out.getBoundingClientRect(),v=view(),q=out.width/r.width;move(((e.clientX-r.left)*q-out.width/2)/v.s+v.x,((e.clientY-r.top)*q-out.height/2)/v.s+v.y)});
+  b.addEventListener('lostpointercapture',()=>{hold=null;placeDots()});
+  b.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();const s=(e.shiftKey?10:2)*img.w/1000;move(pts[k][0]+d[0]*s,pts[k][1]+d[1]*s)});
+}
+function placeDots(){if(!pts)return;const v=view();for(const k in dots){dots[k].style.left=(((pts[k][0]-v.x)*v.s/out.width+.5)*100)+'%';dots[k].style.top=(((pts[k][1]-v.y)*v.s/out.height+.5)*100)+'%'}}
+function setAdjust(on){adjusting=on;$('dots').hidden=!on;const b=$('adjust');b.setAttribute('aria-pressed',on);b.textContent=on?'Listo':'Colocar ojos y boca';placeDots();if(on)msg('Arrastra los puntos: uno a cada ojo, uno a cada comisura y el quinto al centro de la boca, donde se juntan los labios.')}
+$('adjust').onclick=()=>{setAdjust(!adjusting);if(!adjusting)msg('Colocado. Pulsa «Que hable» para probarlo.')};
+$('zoom').addEventListener('input',placeDots);
+$('demo').onclick=()=>{useDemo();setAdjust(false);placeDots();msg('Personaje de ejemplo.')};
+$('photo-file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+    const W=c.width,H=c.height,m=Math.min(W,H);$('zoom').value=1;
+    setImage(c,{el:[W/2-m*.1,H*.4],er:[W/2+m*.1,H*.4],ml:[W/2-m*.08,H*.58],mr:[W/2+m*.08,H*.58],mc:[W/2,H*.59]});setAdjust(true);
+  }catch(err){msg('No he podido abrir esa imagen. Prueba con un JPG o un PNG.')}
+};
+$('format').onchange=e=>{const [w,h]=e.target.value.split('x').map(Number);out.width=w;out.height=h;placeDots()};
+
+/* ---------- De audio a movimiento de boca ---------- */
+let ac=null;const ctx=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();return ac};
+function analyse(buf){
+  const d=buf.getChannelData(0),sr=buf.sampleRate,hop=Math.round(sr/100),n=Math.ceil(d.length/hop),e=new Float32Array(n),z=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0,c=0;const a=i*hop,b=Math.min(d.length,a+hop*2);for(let j=a+1;j<b;j++){s+=d[j]*d[j];if((d[j]>=0)!==(d[j-1]>=0))c++}e[i]=Math.sqrt(s/Math.max(1,b-a));z[i]=c/Math.max(1,b-a)*sr/2}
+  const so=[...e].sort((a,b)=>a-b),hi=so[Math.floor(n*.95)]||.01,lo=so[Math.floor(n*.1)]||0,silent=hi<.002;
+  const o=new Float32Array(n),r=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    let v=silent?0:clamp((e[i]-lo-.06*hi)/(hi-lo+1e-6),0,1);v=Math.pow(v,.75);
+    const hiss=smooth(2500,4500,z[i]);           // s, f, ch: boca casi cerrada y ancha
+    o[i]=v*(1-.75*hiss);r[i]=v>.08?clamp(.75-smooth(350,1100,z[i])*1.05,-.3,.75)*(1-hiss):0; // graves: labios redondeados
+  }
+  return {silent,at(t){const i=clamp(Math.round((t+.04)*100),0,n-1);return {o:o[i],r:r[i]}}};
+}
+async function loadAudio(blob,what){
+  try{const b=await ctx().decodeAudioData(await blob.arrayBuffer());track=analyse(b);if(track.silent){audio=null;msg('El audio no tiene sonido. Comprueba el micrófono y vuelve a intentarlo.')}else{audio=b;msg(`${what} (${Math.round(b.duration)} s). Pruébalo o crea el vídeo.`)}}
+  catch(e){audio=null;msg('No he podido leer ese audio. Prueba con MP3 o WAV.')}
+  sync();
+}
+$('audio-file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadAudio(f,'Audio listo')};
+
+function sync(){const on=!!playing||busy;$('play').disabled=!audio||(on&&playing?.kind!=='audio')||busy;$('play').textContent=playing?.kind==='audio'&&!busy?'Parar':'Ver con mi audio';$('export').disabled=!audio||on;$('say').textContent=playing?.kind==='tts'?'Parar':'Que hable';
+  const rec=recorder?.kind==='mic';$('say').disabled=busy||rec||playing?.kind==='audio';$('mic').disabled=on;$('mic').textContent=rec?'Terminar grabación':'Grabar mi voz';if(rec){$('play').disabled=$('export').disabled=true}
+  for(const id of ['format','adjust','demo','photo-file','audio-file','zoom'])$(id).disabled=busy}
+
+$('mic').onclick=async()=>{
+  if(recorder?.kind==='mic'){recorder.stop();return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){msg('No tengo acceso al micrófono aquí. Permítelo en el navegador o graba una nota de voz y usa «Subir audio».');return}
+  const r=new MediaRecorder(st),parts=[];r.kind='mic';recorder=r;const t0=Date.now(),tick=()=>{$('rec').textContent=`Grabando ${Math.round((Date.now()-t0)/1000)} s`};tick();$('rec').hidden=false;const iv=setInterval(tick,500);
+  r.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  r.onstop=()=>{clearInterval(iv);$('rec').hidden=true;st.getTracks().forEach(x=>x.stop());recorder=null;loadAudio(new Blob(parts,{type:r.mimeType}),'Grabación lista')};
+  r.start();msg('Lee el guion en voz alta y pulsa «Terminar grabación».');sync();
+};
+
+function playAudio(dest,done){
+  const c=ctx(),s=c.createBufferSource();s.buffer=audio;s.connect(c.destination);if(dest)s.connect(dest);
+  const t0=c.currentTime+.05;s.start(t0);
+  playing={kind:'audio',mouthAt:()=>{const t=c.currentTime-t0;return t<0||t>audio.duration?{o:0,r:0}:track.at(t)},stop(){try{s.stop()}catch(e){}}};
+  s.onended=()=>{playing=null;sync();done&&done()};sync();
+}
+$('play').onclick=()=>{if(playing){playing.stop();return}setAdjust(false);msg('');playAudio()};
+
+/* ---------- Voz sintética del dispositivo (solo ensayo) ---------- */
+const synth=window.speechSynthesis;let voices=[];
+function fillVoices(){
+  if(!synth)return;const all=synth.getVoices();voices=all.filter(v=>/^es/i.test(v.lang));const sel=$('voice'),old=sel.value;sel.replaceChildren();
+  if(!voices.length){const o=new Option('Sin voces en español en este dispositivo','');sel.add(o);sel.disabled=true;return}
+  sel.disabled=false;voices.forEach(v=>sel.add(new Option(`${v.name} (${v.lang})`,v.voiceURI)));const pick=voices.find(v=>v.voiceURI===old)||voices.find(v=>v.lang==='es-ES')||voices[0];sel.value=pick.voiceURI;
+}
+fillVoices();if(synth)synth.onvoiceschanged=fillVoices;
+const SHAPE={a:[1,-.1],e:[.65,-.25],i:[.35,-.3],o:[.7,.7],u:[.35,.9],m:[0,0],b:[0,0],p:[0,0],f:[.08,0],v:[.1,0],s:[.15,-.2]};
+function wordTrack(w){return [...w.normalize('NFD').toLowerCase().replace(/[^a-z]/g,'').replace(/qu/g,'k').replace(/h/g,'')].map(c=>SHAPE[c]||[.25,0])}
+$('say').onclick=()=>{
+  if(playing){playing.stop();return}
+  const text=$('script').value.trim();if(!text){msg('Escribe algo en el guion.');return}
+  setAdjust(false);
+  let seq=[],from=performance.now(),per=68,heard=false,timer;
+  const at=()=>{const i=Math.floor((performance.now()-from)/per),s=seq[i];return s?{o:s[0]*.85,r:s[1]}:{o:0,r:0}};
+  const whole=()=>{seq=text.split(/\s+/).flatMap(w=>[...wordTrack(w),...(/[.,;:!?]$/.test(w)?[[0,0],[0,0],[0,0],[0,0]]:[])]);from=performance.now();per=72};
+  const end=()=>{clearTimeout(timer);if(playing?.kind==='tts')playing=null;sync()};
+  if(!synth||!voices.length){whole();playing={kind:'tts',mouthAt:at,stop:end};timer=setTimeout(end,seq.length*per+200);msg('Este dispositivo no tiene voz en español: ves solo el movimiento. Graba tu voz para oírlo.');sync();return}
+  synth.cancel();const u=new SpeechSynthesisUtterance(text),v=voices.find(x=>x.voiceURI===$('voice').value)||voices[0];u.voice=v;u.lang=v.lang;
+  u.onstart=()=>{whole()};
+  u.onboundary=e=>{if(e.name&&e.name!=='word')return;heard=true;const w=(text.slice(e.charIndex).match(/^\S+/)||[''])[0];seq=wordTrack(w);per=70;from=performance.now()};
+  u.onend=end;u.onerror=e=>{end();if(!/cancel|interrupt/.test(e.error))msg('El navegador no ha podido leer el guion. Graba tu voz o sube un audio.')};
+  playing={kind:'tts',mouthAt:at,stop(){synth.cancel();end()}};msg('');synth.speak(u);sync();
+};
+
+/* ---------- Exportar ---------- */
+$('export').onclick=()=>{
+  if(!window.MediaRecorder||!out.captureStream){msg('Este navegador no puede crear vídeos. Prueba con Chrome o Edge.');return}
+  setAdjust(false);
+  const type=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const dest=ctx().createMediaStreamDestination(),st=out.captureStream(30);dest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
+  let r;try{r=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:5e6})}catch(e){msg('Este navegador no puede crear vídeos. Prueba con Chrome o Edge.');return}
+  const parts=[];let hid=false;const vis=()=>{if(document.hidden)hid=true};document.addEventListener('visibilitychange',vis);
+  busy=true;recorder=r;$('result').hidden=true;const t0=Date.now(),total=Math.ceil(audio.duration);
+  const tick=()=>$('rec').textContent=`Creando vídeo ${Math.min(total,Math.round((Date.now()-t0)/1000))} de ${total} s`;tick();$('rec').hidden=false;const iv=setInterval(tick,500);
+  r.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  r.onstop=()=>{clearInterval(iv);document.removeEventListener('visibilitychange',vis);$('rec').hidden=true;busy=false;recorder=null;st.getTracks().forEach(t=>t.stop());
+    videoBlob=new Blob(parts,{type:r.mimeType.split(';')[0]});if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(videoBlob);$('video').src=videoUrl;$('result').hidden=false;
+    msg(hid?'Vídeo creado, pero cambiaste de pestaña y puede tener partes congeladas.':'Vídeo creado. Míralo y guárdalo.');sync()};
+  r.start(1000);msg('');playAudio(dest,()=>setTimeout(()=>r.stop(),350));
+};
+$('save').onclick=async()=>{
+  if(!videoBlob)return;const name='avatar.'+(videoBlob.type.includes('mp4')?'mp4':'webm');
+  if(window.claude?.use){const d=await window.claude.use('downloads');if(d){try{await d.save({filename:name,data:videoBlob})}catch(e){msg('No se ha guardado. Puedes intentarlo otra vez.')}return}msg('Aquí no se puede guardar. Abre el archivo avatar.html en tu navegador.');return}
+  const a=document.createElement('a');a.href=videoUrl;a.download=name;a.click();
+};
+
+useDemo();sync();requestAnimationFrame(draw);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
