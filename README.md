@@ -24,6 +24,7 @@ Guarda el vídeo el mismo día: se pide a fal.ai que lo borre al cabo de un día
 
 - **No la escribas en ningún archivo del repositorio.** Quien la tenga puede gastar el saldo.
 - La aplicación la pide en pantalla y no la guarda.
+- Para no pegarla cada vez, crea junto a `avatar-fal.html` un archivo `clave-local.js` con esta línea y tu clave entre las comillas: `window.FAL_KEY = "";`. Está en `.gitignore`, así que git no lo sube. La página lo lee al abrirse y rellena el campo; si no existe, se pega a mano como antes.
 - Si se sube por error, bórrala en el panel de fal.ai y crea otra. Quitarla del archivo no basta, porque queda en el historial.
 - Antes de abrir la aplicación a otras personas, la clave tiene que pasar a un servidor.
 

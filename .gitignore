@@ -11,3 +11,6 @@ Thumbs.db
 *.wav
 *.mp3
 *.m4a
+
+# Clave de fal.ai solo en local: nunca se sube
+clave-local.js
