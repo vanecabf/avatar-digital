@@ -73,11 +73,13 @@ a{color:inherit}
 <div class="row"><button id="go" class="main" disabled>Crear vídeo por 0,20 $</button><span id="spent"></span></div>
 <p id="msg" role="status"></p>
 <div id="result" hidden><video id="final" controls playsinline></video><div class="row"><a id="save" class="btn main" target="_blank" rel="noopener">Guardar vídeo</a></div></div>
-<p class="note">La clave no se guarda: se borra al cerrar esta página. No compartas este archivo con la clave escrita ni la envíes por chat.</p>
+<p class="note">La clave no se guarda en la página. Para no pegarla cada vez, escríbela en <code>clave-local.js</code>, junto a este archivo: git lo ignora y no se sube. No la escribas en este archivo ni la envíes por chat.</p>
 <p class="note">Al crear el vídeo, la grabación y el audio se envían a fal.ai, con la petición de borrarlos al cabo de un día. Usa solo caras y voces propias o con permiso.</p>
 </section>
 </div>
 </main>
+<!-- Clave local opcional (clave-local.js, ignorado por git). Si no existe, se pega a mano. -->
+<script src="clave-local.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id), MAX=24, MAXV=40, PRICE=0.20, MODEL='fal-ai/latentsync', DAY=JSON.stringify({expiration_duration_seconds:86400});
@@ -91,6 +93,7 @@ function sync(){
   $('cam').disabled=busy||rec?.kind==='mic';$('mic').disabled=busy||rec?.kind==='cam';$('video-file').disabled=$('audio-file').disabled=busy||!!rec;
 }
 $('fal-key').addEventListener('input',sync);
+if(typeof window.FAL_KEY==='string'&&window.FAL_KEY.trim()){$('fal-key').value=window.FAL_KEY.trim();$('fal-key').placeholder='Cargada de clave-local.js';}
 
 /* ---------- Vídeo base ---------- */
 function readDuration(url){return new Promise((ok,no)=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;
