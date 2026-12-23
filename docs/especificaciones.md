@@ -8,6 +8,18 @@ Una aplicación web que convierte un guion y una voz en un vídeo corto de un av
 
 Los vídeos son **cortos, con voz y de 24 segundos como máximo**.
 
+## El contenido: tips con una historia detrás
+
+Cada vídeo cuenta un tip cotidiano que sirve en casa, en el trabajo o en los dos sitios. Para que suene humano, la aplicación empieza con una entrevista:
+
+1. ¿Cuál es el tip?
+2. ¿Te ha pasado alguna vez esto?
+3. ¿Qué beneficio tiene: tiempo, errores, estrés, dinero, orden u otro? ¿En qué lo notas?
+4. Una anécdota propia o vista en otra persona, sin decir quién es.
+5. ¿Dónde sirve?
+
+Con las respuestas se crea un guion que se puede editar, con aviso si pasa de 24 segundos. La anécdota es obligatoria.
+
 ## El caso en números
 
 Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuestro, o **1,36 $** si partimos de una foto. Los dos precios incluyen la voz clonada.
@@ -28,6 +40,7 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 
 **Tiene que hacer**
 
+- Crear el guion del tip a partir de una entrevista.
 - Partir de un vídeo corto de la persona o de una foto de frente.
 - Usar una voz grabada en el momento o un archivo de audio.
 - Exportar el vídeo en cuadrado, vertical u horizontal.
@@ -78,4 +91,5 @@ Falta comprobar la calidad con nuestra cara y nuestra voz.
 
 1. ¿Nos convence la calidad de LatentSync? Empezamos por un vídeo nuestro; la foto con Kling queda como alternativa.
 2. ¿Para qué se usará en el día a día? Por ejemplo, vídeos para redes, mensajes a clientes o formación.
-3. ¿Quién paga los vídeos de los demás: nosotros con un límite, o cada usuario?
+3. ¿Redacta el guion una IA dentro de la aplicación? Hoy se une con plantillas, sin coste.
+4. ¿Quién paga los vídeos de los demás: nosotros con un límite, o cada usuario?
