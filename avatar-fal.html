@@ -57,7 +57,7 @@ a{color:inherit}
 <div class="qs">
 <div><label for="q-tip">¿Cuál es el tip?</label><textarea id="q-tip" rows="2" placeholder="dejo las llaves siempre en el mismo sitio"></textarea></div>
 <div><label for="q-pasa">¿Te ha pasado alguna vez esto? Completa: «¿Te ha pasado que…?»</label><textarea id="q-pasa" rows="2" placeholder="vas a salir y no encuentras las llaves"></textarea></div>
-<fieldset><legend>¿Qué beneficio tiene?</legend><div class="row" id="q-gana"></div>
+<fieldset><legend>¿Qué beneficios tiene? Elige uno o varios</legend><div class="row" id="q-gana"></div>
 <label for="q-nota">¿En qué lo notas?</label><textarea id="q-nota" rows="2" placeholder="salgo de casa cinco minutos antes"></textarea></fieldset>
 <fieldset><legend>Cuenta una anécdota</legend><div class="row">
 <label class="chip"><input type="radio" name="quien" value="yo" id="quien-yo" checked>Me pasó a mí</label>
@@ -77,7 +77,7 @@ a{color:inherit}
 <h2>Validar el guion</h2>
 <label for="script">Es un borrador: comprueba que todo es verdad y que suena a ti. Cambia lo que haga falta.</label>
 <textarea id="script" rows="5"></textarea>
-<div class="row"><button id="validar" class="main">Validar guion</button><button id="deshacer" hidden>Recuperar el anterior</button><span class="state" id="dura"></span></div>
+<div class="row"><button id="validar" class="main">Validar guion</button><button id="acortar" hidden>Acortar con IA</button><button id="deshacer" hidden>Recuperar el anterior</button><span class="state" id="dura"></span></div>
 <p class="state" id="valido" role="status"></p>
 </section>
 
@@ -124,10 +124,10 @@ let video=null, audio=null, rec=null, busy=false, spent=0, pending=null, validad
 const say=(id,t)=>$(id).textContent=t, secs=n=>`${Math.round(n)} s`, wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 function sync(){
-  $('go').disabled=busy||!!rec||!(pending||(validado&&video&&audio&&$('fal-key').value.trim()));
+  $('go').disabled=redactando||busy||!!rec||!(pending||(validado&&video&&audio&&$('fal-key').value.trim()));
   $('go').textContent=pending&&!busy?'Seguir esperando el vídeo':'Crear vídeo por 0,20 $';
   $('cam').textContent=rec?.kind==='cam'?'Terminar':'Grabar con la cámara';$('mic').textContent=rec?.kind==='mic'?'Terminar':'Grabar mi voz';
-  $('cam').disabled=busy||rec?.kind==='mic';$('mic').disabled=busy||rec?.kind==='cam'||(!validado&&rec?.kind!=='mic');$('redactar').disabled=$('armar').disabled=redactando||busy||!!rec;$('script').readOnly=redactando||busy||!!rec;$('validar').disabled=redactando||busy||!!rec||!!validado||!$('script').value.trim();$('deshacer').disabled=redactando||busy||!!rec;$('limpiar').disabled=redactando;$('video-file').disabled=$('audio-file').disabled=busy||!!rec;
+  $('cam').disabled=busy||rec?.kind==='mic';$('mic').disabled=redactando||busy||rec?.kind==='cam'||(!validado&&rec?.kind!=='mic');$('redactar').disabled=$('armar').disabled=redactando||busy||!!rec;$('script').readOnly=redactando||busy||!!rec;$('validar').disabled=redactando||busy||!!rec||!!validado||!$('script').value.trim();$('deshacer').disabled=redactando||busy||!!rec;$('acortar').disabled=redactando||busy||!!rec;$('limpiar').disabled=redactando;$('video-file').disabled=busy||!!rec;$('audio-file').disabled=redactando||busy||!!rec;
 }
 $('fal-key').addEventListener('input',sync);
 if(typeof window.FAL_KEY==='string'&&window.FAL_KEY.trim()){$('fal-key').value=window.FAL_KEY.trim();$('fal-key').placeholder='Cargada de clave-local.js';}
@@ -135,34 +135,36 @@ if(typeof window.FAL_KEY==='string'&&window.FAL_KEY.trim()){$('fal-key').value=w
 /* ---------- El tip: entrevista → guion ---------- */
 const GANA={tiempo:['Ahorra tiempo','Ahorro tiempo'],errores:['Evita errores','Cometo menos errores'],estres:['Quita estrés','Me quito estrés'],dinero:['Ahorra dinero','Ahorro dinero'],orden:['Da orden','Lo tengo todo más ordenado'],otro:['Otro','']};
 const LETRAS=15; // caracteres por segundo al hablar: sirve para estimar la duración
-$('q-gana').innerHTML=Object.entries(GANA).map(([k,v])=>`<label class="chip"><input type="radio" name="gana" value="${k}" id="gana-${k}"${k==='tiempo'?' checked':''}>${v[0]}</label>`).join('');
+$('q-gana').innerHTML=Object.entries(GANA).map(([k,v])=>`<label class="chip"><input type="checkbox" name="gana" value="${k}" id="gana-${k}"${k==='tiempo'?' checked':''}>${v[0]}</label>`).join('');
 const TEXTOS=['q-tip','q-pasa','q-nota','q-anec'], pick=n=>document.querySelector(`input[name=${n}]:checked`).value;
-const limpio=t=>t.replace(/\s+/g,' ').trim().replace(/^[¿¡"«\s]+|[.,;:"»\s]+$/g,''), mayus=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const limpio=t=>t.replace(/\s+/g,' ').trim().replace(/^[¿¡"«\s]+|[.,;:"»\s]+$/g,''), varios=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(e=>e.value), mayus=t=>t.charAt(0).toUpperCase()+t.slice(1);
 const minus=t=>/^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t, frase=t=>t&&(/[!?…]$/.test(t)?t:t+'.');
 let version=0;
 function respuestas(){
   const t=Object.fromEntries(TEXTOS.map(i=>[i.slice(2),limpio($(i).value)]));
   t.pasa=t.pasa.replace(/^te ha pasado (alguna vez )?que\s+/i,'').replace(/\?+$/,'');
-  return {...t,gana:pick('gana'),quien:pick('quien'),donde:pick('donde')};
+  return {...t,gana:varios('gana'),quien:pick('quien'),donde:pick('donde')};
 }
+// ['tiempo','estres'] → «Ahorro tiempo y me quito estrés»
+function ganancias(r){const l=r.gana.map(k=>GANA[k][1]).filter(Boolean).map((t,i)=>i?minus(t):t);return l.length>1?l.slice(0,-1).join(', ')+' y '+l.at(-1):l[0]||''}
 function montar(r,v){
   const pregunta=`¿Te ha pasado que ${minus(r.pasa)}?`, historia=r.anec&&`${r.quien==='yo'?'A mí sí.':'Se lo vi a una persona cercana.'} ${frase(mayus(r.anec))}`;
-  const truco=frase((v===1?'Mi truco: ':'Ahora hago esto: ')+minus(r.tip)), g=GANA[r.gana][1], logro=frase(g&&r.nota?`${g}: ${minus(r.nota)}`:g||mayus(r.nota));
+  const truco=frase((v===1?'Mi truco: ':'Ahora hago esto: ')+minus(r.tip)), g=ganancias(r), logro=frase(g&&r.nota?`${g}: ${minus(r.nota)}`:g||mayus(r.nota));
   const cierre={ambos:'Sirve igual en casa que en el trabajo.',casa:'Pruébalo hoy en casa.',trabajo:'Pruébalo hoy en el trabajo.'}[r.donde];
   const suelta=r.anec&&frase((r.quien==='yo'?'Me pasó a mí: ':'Se lo vi a una persona cercana: ')+minus(r.anec));
   return [[pregunta,historia,truco,logro,cierre],[suelta,pregunta,truco,logro,cierre],[pregunta,truco,logro,historia&&suelta,cierre]][v].filter(Boolean).join(' ');
 }
 const durar=t=>t.trim().length/LETRAS;
-function medir(){const s=durar($('script').value),de=s>MAX;if(!s){say('dura','');return}$('dura').classList.toggle('over',de);say('dura',de?`Dura unos ${secs(s)} al leerlo: acórtalo, el máximo son ${MAX} s.`:`Dura unos ${secs(s)} al leerlo (máximo ${MAX} s).`)}
+function medir(){const s=durar($('script').value),de=s>MAX;$('acortar').hidden=!de;if(!s){say('dura','');return}$('dura').classList.toggle('over',de);say('dura',de?`Dura unos ${secs(s)} al leerlo: acórtalo, el máximo son ${MAX} s.`:`Dura unos ${secs(s)} al leerlo (máximo ${MAX} s).`)}
 function preguntar(){$('anec-label').textContent=pick('quien')==='yo'?'¿Qué te pasó? Algo cotidiano, en casa o en el trabajo':'¿Qué viste? Sin decir su nombre'}
-function falta(r){const f=!r.tip?['q-tip','Falta el tip.']:!r.pasa?['q-pasa','Falta la situación: ¿cuándo te pasa?']:!r.anec?['q-anec','Falta la anécdota: es lo que hace humano el tip.']:r.gana==='otro'&&!r.nota?['q-nota','Cuenta cuál es el beneficio.']:null;if(f){say('tip-state',f[1]);$(f[0]).focus()}return !!f}
-function guardar(){try{localStorage.setItem('avatar-tip',JSON.stringify({t:TEXTOS.map(i=>$(i).value),g:pick('gana'),q:pick('quien'),d:pick('donde')}))}catch(e){}}
+function falta(r){const f=!r.tip?['q-tip','Falta el tip.']:!r.pasa?['q-pasa','Falta la situación: ¿cuándo te pasa?']:!r.anec?['q-anec','Falta la anécdota: es lo que hace humano el tip.']:!r.nota&&(!r.gana.length||r.gana.includes('otro'))?['q-nota',r.gana.length?'Cuenta cuál es el otro beneficio.':'Elige algún beneficio o cuenta en qué lo notas.']:null;if(f){say('tip-state',f[1]);$(f[0]).focus()}return !!f}
+function guardar(){try{localStorage.setItem('avatar-tip',JSON.stringify({t:TEXTOS.map(i=>$(i).value),g:varios('gana'),q:pick('quien'),d:pick('donde')}))}catch(e){}}
 $('tip').addEventListener('input',()=>{version=0;$('armar').textContent='Unir respuestas sin IA';preguntar();guardar()});
 $('armar').onclick=()=>{
   const r=respuestas();if(falta(r))return;
   const g=montar(r,version);ponerGuion(g);version=(version+1)%3;$('armar').textContent='Probar otro orden';
   const s=durar(g),larga=[['el tip',r.tip],['la situación',r.pasa],['el beneficio',r.nota],['la anécdota',r.anec]].sort((a,b)=>b[1].length-a[1].length)[0][0];
-  say('tip-state',s>MAX?`El guion dura unos ${secs(s)}. Acorta ${larga}, que es lo más largo.`:'Borrador listo. Revísalo aquí abajo y valídalo.');
+  say('tip-state',s>MAX?`El guion dura unos ${secs(s)}. Acorta ${larga}, que es lo más largo, o pulsa «Acortar con IA».`:'Borrador listo. Revísalo aquí abajo y valídalo.');
 };
 const SISTEMA=`Escribes en español de España guiones muy cortos que una persona lee a cámara, en primera persona, para compartir un tip cotidiano.
 Reglas:
@@ -178,16 +180,38 @@ async function pedirIA(prompt){
   if(o.error||o.partial||!t)throw new FalError(500,String(o.error||'La IA no ha devuelto un texto completo'));
   return t;
 }
+// Pide como mucho dos recortes y se queda con el texto más corto. El límite va en palabras: los modelos cuentan mal los caracteres.
+async function recortar(t){
+  let mejor=t;
+  for(let i=0;i<2&&durar(mejor)>MAX;i++){
+    const hay=mejor.trim().split(/\s+/).length,max=Math.floor(hay*MAX/durar(mejor)*(i?.75:.88));
+    try{const n=await pedirIA(`Este guion tiene ${hay} palabras y dura demasiado. Reescríbelo con ${max} palabras como máximo.\nQuédate con la pregunta, lo esencial de la anécdota, el tip y un beneficio. Quita detalles secundarios, nombres de aplicaciones que no hagan falta y repeticiones. No añadas nada nuevo.\n\n${mejor}`);
+      if(durar(n)<durar(mejor))mejor=n;
+    }catch(e){if(mejor===t)throw e;break}
+  }
+  return mejor;
+}
+function hayClave(id){if($('fal-key').value.trim())return true;say(id,'Para usar la IA, pega antes la clave de fal.ai en «Crear», al final de la página.');$('fal-key').focus();return false}
+$('acortar').onclick=async()=>{
+  if(!hayClave('valido'))return;
+  const t=$('script').value;redactando=true;sync();say('valido','La IA está acortando el guion…');
+  try{
+    const n=await recortar(t);
+    if(n===t)say('valido','La IA no ha conseguido acortarlo. Prueba otra vez o quita alguna frase.');
+    else{ponerGuion(n);say('valido',durar(n)>MAX?`Más corto, pero aún dura unos ${secs(durar(n))}. Acórtalo otra vez o quita alguna frase.`:'Guion acortado. Revísalo y valídalo.');say('tip-state','')}
+  }catch(e){say('valido',explain(e)+' El guion no ha cambiado.')}
+  redactando=false;sync();
+};
 $('redactar').onclick=async()=>{
   const r=respuestas();if(falta(r))return;
-  if(!$('fal-key').value.trim()){say('tip-state','Para usar la IA, pega antes la clave de fal.ai en «Crear», al final de la página.');$('fal-key').focus();return}
-  const tope=Math.floor(MAX*LETRAS*.92), datos=JSON.stringify({tip:r.tip,te_ha_pasado_que:r.pasa,beneficio:[GANA[r.gana][1],r.nota].filter(Boolean).join('. '),anecdota:r.anec,de_quien_es_la_anecdota:r.quien==='yo'?'mía':'de otra persona a la que vi',donde_sirve:{ambos:'en casa y en el trabajo',casa:'en casa',trabajo:'en el trabajo'}[r.donde]},null,1);
+  if(!hayClave('tip-state'))return;
+  const tope=Math.floor(MAX*LETRAS*.92/6), datos=JSON.stringify({tip:r.tip,te_ha_pasado_que:r.pasa,beneficios:[ganancias(r),r.nota].filter(Boolean).join('. '),anecdota:r.anec,de_quien_es_la_anecdota:r.quien==='yo'?'mía':'de otra persona a la que vi',donde_sirve:{ambos:'en casa y en el trabajo',casa:'en casa',trabajo:'en el trabajo'}[r.donde]},null,1);
   redactando=true;sync();say('tip-state','La IA está redactando el borrador…');
   try{
-    let t=await pedirIA(`Escribe el guion con estas respuestas. Máximo ${tope} caracteres.\n\n${datos}`);
-    if(durar(t)>MAX){say('tip-state','Ha quedado largo. La IA lo está acortando…');try{t=await pedirIA(`Acorta este guion a ${Math.floor(tope*.85)} caracteres como máximo. Conserva la pregunta, la anécdota y el tip, sin añadir nada.\n\n${t}`)}catch(e){/* se queda el primero y se avisa de la duración */}}
+    let t=await pedirIA(`Escribe el guion con estas respuestas. Máximo ${tope} palabras: si no cabe todo, cuenta solo lo esencial.\n\n${datos}`);
+    if(durar(t)>MAX){say('tip-state','Ha quedado largo. La IA lo está acortando…');try{t=await recortar(t)}catch(e){/* se queda el primero y se avisa de la duración */}}
     ponerGuion(t);
-    say('tip-state',durar(t)>MAX?`Borrador listo, pero dura unos ${secs(durar(t))}. Acórtalo antes de validarlo.`:'Borrador listo. Revísalo aquí abajo y valídalo.');
+    say('tip-state',durar(t)>MAX?`Borrador listo, pero dura unos ${secs(durar(t))}. Pulsa «Acortar con IA» o quita alguna frase.`:'Borrador listo. Revísalo aquí abajo y valídalo.');
     $('revisar').scrollIntoView({block:'nearest'});
   }catch(e){say('tip-state',explain(e)+' Tus respuestas siguen aquí.')}
   redactando=false;sync();
@@ -208,8 +232,8 @@ $('validar').onclick=()=>{
   if(s>MAX){say('valido',`Dura unos ${secs(s)} y el máximo son ${MAX} s. Acórtalo para validarlo.`);return}
   validado=t;say('valido','Guion validado. Ya puedes grabar la voz.');sync();
 };
-$('limpiar').onclick=()=>{TEXTOS.forEach(i=>$(i).value='');$('gana-tiempo').checked=$('quien-yo').checked=$('donde-ambos').checked=true;version=0;$('armar').textContent='Unir respuestas sin IA';try{localStorage.removeItem('avatar-tip')}catch(e){}preguntar();say('tip-state','Respuestas borradas. El guion no ha cambiado.')};
-try{const m=JSON.parse(localStorage.getItem('avatar-tip'));if(m){TEXTOS.forEach((i,n)=>$(i).value=m.t[n]||'');for(const id of ['gana-'+m.g,'quien-'+m.q,'donde-'+m.d])if($(id))$(id).checked=true}}catch(e){}
+$('limpiar').onclick=()=>{TEXTOS.forEach(i=>$(i).value='');document.querySelectorAll('input[name=gana]').forEach(e=>e.checked=e.value==='tiempo');$('quien-yo').checked=$('donde-ambos').checked=true;version=0;$('armar').textContent='Unir respuestas sin IA';try{localStorage.removeItem('avatar-tip')}catch(e){}preguntar();say('tip-state','Respuestas borradas. El guion no ha cambiado.')};
+try{const m=JSON.parse(localStorage.getItem('avatar-tip'));if(m){TEXTOS.forEach((i,n)=>$(i).value=m.t[n]||'');document.querySelectorAll('input[name=gana]').forEach(e=>e.checked=[].concat(m.g).includes(e.value));for(const id of ['quien-'+m.q,'donde-'+m.d])if($(id))$(id).checked=true}}catch(e){}
 preguntar();cambiado();
 
 /* ---------- Vídeo base ---------- */
@@ -266,6 +290,7 @@ $('audio-file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)se
 $('mic').onclick=async()=>{
   if(rec){rec.stop();return}
   let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){say('audio-state','No tengo acceso al micrófono. Permítelo en el navegador o elige un audio.');return}
+  if(redactando||busy||rec||!validado){s.getTracks().forEach(t=>t.stop());return} // algo ha cambiado mientras se pedía permiso para el micrófono
   $('voice').pause();record('mic',s,MAX,['audio/webm;codecs=opus','audio/mp4'],'audio-state',b=>setAudio(b,'Grabación lista'));
 };
 

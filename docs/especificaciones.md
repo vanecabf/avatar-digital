@@ -14,11 +14,13 @@ Cada vídeo cuenta un tip cotidiano que sirve en casa, en el trabajo o en los do
 
 1. ¿Cuál es el tip?
 2. ¿Te ha pasado alguna vez esto?
-3. ¿Qué beneficio tiene: tiempo, errores, estrés, dinero, orden u otro? ¿En qué lo notas?
+3. ¿Qué beneficios tiene: tiempo, errores, estrés, dinero, orden u otro? Se puede elegir más de uno. ¿En qué lo notas?
 4. Una anécdota propia o vista en otra persona, sin decir quién es.
 5. ¿Dónde sirve?
 
 Con las respuestas, una IA redacta un primer borrador. Una persona lo revisa, lo corrige y lo valida; hasta entonces no se puede grabar la voz ni crear el vídeo. La IA solo puede usar los datos de las respuestas, sin inventar nada. La anécdota es obligatoria.
+
+Si el guion pasa de 24 segundos, no se puede validar: la persona lo recorta a mano o pide a la IA que lo acorte, y puede recuperar el texto anterior.
 
 Cada borrador cuesta normalmente menos de un céntimo: usa Claude Haiku 5.5, a [0,10 $ por millón de tokens de entrada y 0,50 $ de salida](https://openrouter.ai/anthropic/claude-haiku-5.5), a través de fal.ai. También se puede crear el guion sin IA, gratis.
 

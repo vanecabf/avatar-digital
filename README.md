@@ -16,7 +16,7 @@ Aplicación web para crear vídeos cortos (24 segundos como máximo) en los que 
 2. Crea una clave en <https://fal.ai/dashboard/keys> con el permiso «API» y asegúrate de tener saldo.
 3. Pega la clave en «Crear» si no la cargas de `clave-local.js`.
 4. Responde a las preguntas de «El tip» y pulsa «Redactar borrador con IA».
-5. Revisa el borrador, cambia lo que no suene a ti y pulsa «Validar guion». Hasta entonces no se puede grabar la voz ni crear el vídeo.
+5. Revisa el borrador, cambia lo que no suene a ti y, si pasa de 24 segundos, pulsa «Acortar con IA». Después pulsa «Validar guion». Hasta entonces no se puede grabar la voz ni crear el vídeo.
 6. Elige un vídeo de 24 a 40 segundos mirando a cámara, o grábalo ahí mismo.
 7. Graba o elige la voz. Se usan los primeros 24 segundos.
 8. Pulsa «Crear vídeo por 0,20 $».
@@ -40,7 +40,7 @@ Es un solo archivo, sin librerías ni compilación.
 3. Se encarga el trabajo a [`fal-ai/latentsync`](https://fal.ai/models/fal-ai/latentsync/api) y se consulta su estado hasta que termina.
 4. Si se corta la conexión, retoma el mismo encargo sin pagar otro.
 
-«Redactar borrador con IA» envía las respuestas a [`openrouter/router`](https://fal.ai/models/openrouter/router/api) de fal.ai, con el modelo `LLM` y las instrucciones de `SISTEMA`. Si el texto pasa de 24 segundos, pide una sola vez que lo acorte. El coste real que devuelve fal.ai se suma al gasto de la sesión.
+«Redactar borrador con IA» envía las respuestas a [`openrouter/router`](https://fal.ai/models/openrouter/router/api) de fal.ai, con el modelo `LLM` y las instrucciones de `SISTEMA`. Si el texto pasa de 24 segundos, pide hasta dos veces que lo acorte. Si aun así no cabe, o si lo alargas tú, aparece «Acortar con IA», que recorta el texto que haya en pantalla de la misma forma. El coste real que devuelve fal.ai se suma al gasto de la sesión.
 
 «Unir respuestas sin IA» hace lo mismo con plantillas, gratis y sin conexión (`montar()`). `LETRAS` es la velocidad de lectura con la que se estima la duración.
 
@@ -53,8 +53,9 @@ Los límites y el precio mostrado están al principio del `<script>`: `MAX`, `MA
 - [x] Prototipo con foto
 - [x] Aplicación conectada a fal.ai, probada con respuestas simuladas
 - [x] Primera prueba real con una cuenta de fal.ai
-- [x] Entrevista, borrador con IA y validación del guion (IA probada con respuestas simuladas)
-- [ ] Primer borrador real con IA
+- [x] Entrevista, borrador con IA y validación del guion
+- [x] Primer borrador real con IA
+- [x] Varios beneficios por tip y recorte automático del guion, probados con la IA real (el botón «Acortar con IA», con respuestas simuladas)
 - [ ] Decidir si la calidad de LatentSync convence
 - [ ] Voz clonada: escribir el texto y recibir el vídeo
 - [ ] Servidor, acceso de usuarios y límites
