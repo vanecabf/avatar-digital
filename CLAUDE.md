@@ -4,7 +4,7 @@ Aplicación web que crea vídeos cortos (24 segundos como máximo) de un avatar 
 
 ## Dónde está cada cosa
 
-- `avatar-fal.html`: aplicación principal. Vídeo base + voz → vídeo con los labios ajustados por LatentSync.
+- `avatar-fal.html`: aplicación principal. Entrevista → borrador con IA → guion validado; vídeo base + voz → vídeo con los labios ajustados por LatentSync.
 - `ensayo-foto.html`: primer prototipo. Anima una foto en el navegador, sin IA ni coste.
 - `README.md`: uso, funcionamiento y estado. Léelo antes de cambiar la aplicación.
 - `docs/especificaciones.md`: alcance de la versión 1, costes, plan por sesiones y decisiones pendientes. Léelo antes de añadir funciones.
@@ -12,7 +12,8 @@ Aplicación web que crea vídeos cortos (24 segundos como máximo) de un avatar 
 ## Cómo está hecho
 
 - Cada aplicación es un solo archivo HTML, sin librerías de JavaScript ni compilación. No añadas dependencias, herramientas de compilación ni un servidor sin acordarlo antes.
-- Los límites, el precio y el modelo están al principio del `<script>` de `avatar-fal.html`: `MAX`, `MAXV`, `PRICE` y `MODEL`.
+- Los límites, el precio y el modelo están al principio del `<script>` de `avatar-fal.html`: `MAX`, `MAXV`, `PRICE`, `MODEL` y `LLM` (la IA que redacta).
+- No se puede grabar la voz ni crear el vídeo sin un guion validado por una persona. Mantén esa condición.
 - Si cambia el precio en fal.ai, actualiza el texto fijo `PRICE` en `avatar-fal.html`.
 - La interfaz y la documentación están en español.
 

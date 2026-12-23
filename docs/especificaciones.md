@@ -8,6 +8,20 @@ Una aplicación web que convierte un guion y una voz en un vídeo corto de un av
 
 Los vídeos son **cortos, con voz y de 24 segundos como máximo**.
 
+## El contenido: tips con una historia detrás
+
+Cada vídeo cuenta un tip cotidiano que sirve en casa, en el trabajo o en los dos sitios. Para que suene humano, la aplicación empieza con una entrevista:
+
+1. ¿Cuál es el tip?
+2. ¿Te ha pasado alguna vez esto?
+3. ¿Qué beneficio tiene: tiempo, errores, estrés, dinero, orden u otro? ¿En qué lo notas?
+4. Una anécdota propia o vista en otra persona, sin decir quién es.
+5. ¿Dónde sirve?
+
+Con las respuestas, una IA redacta un primer borrador. Una persona lo revisa, lo corrige y lo valida; hasta entonces no se puede grabar la voz ni crear el vídeo. La IA solo puede usar los datos de las respuestas, sin inventar nada. La anécdota es obligatoria.
+
+Cada borrador cuesta normalmente menos de un céntimo: usa Claude Haiku 5.5, a [0,10 $ por millón de tokens de entrada y 0,50 $ de salida](https://openrouter.ai/anthropic/claude-haiku-5.5), a través de fal.ai. También se puede crear el guion sin IA, gratis.
+
 ## El caso en números
 
 Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuestro, o **1,36 $** si partimos de una foto. Los dos precios incluyen la voz clonada.
@@ -28,6 +42,8 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 
 **Tiene que hacer**
 
+- Redactar con IA el guion del tip a partir de una entrevista.
+- Exigir que una persona valide el guion antes de crear el vídeo.
 - Partir de un vídeo corto de la persona o de una foto de frente.
 - Usar una voz grabada en el momento o un archivo de audio.
 - Exportar el vídeo en cuadrado, vertical u horizontal.
@@ -46,7 +62,7 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 - Duración: 24 segundos como máximo por vídeo. Coste: unos 0,21 $ por vídeo y nada si no se usa.
 - La clave de fal.ai se guarda en un servidor, nunca en la página: [quien abra la página podría verla](https://fal.ai/docs/documentation/model-apis/inference/proxy-setup) y gastar nuestro saldo.
 - Cada usuario tiene un máximo de vídeos, para que nadie agote el saldo.
-- Avisamos de que la cara y la voz se envían a fal.ai al crear el vídeo realista. El ensayo gratis no envía nada.
+- Avisamos de que las respuestas se envían a fal.ai al redactar con IA, y la cara y la voz al crear el vídeo realista. El ensayo gratis no envía nada.
 - Solo se usan caras y voces propias o con permiso.
 
 ## Opciones en fal.ai y lo que cuestan
@@ -69,10 +85,10 @@ Falta comprobar la calidad con nuestra cara y nuestra voz.
 | Sesión | Qué añadimos | Qué podremos ejecutar al acabar |
 | --- | --- | --- |
 | 1 (hecha) | Foto, voz grabada, labios y exportación, sin coste | Un ensayo del avatar en el navegador |
-| 2 | Conexión con fal.ai y coste a la vista | Un vídeo realista con nuestra voz grabada |
+| 2 | Conexión con fal.ai, coste a la vista y guion con IA a partir de una entrevista | Un vídeo realista con nuestra voz grabada |
 | 3 | Voz clonada | Escribir un texto y recibir el vídeo |
 | 4 | Acceso de usuarios, límites y aviso de privacidad | Una versión que pueden probar otras personas |
-| 5 | Subtítulos y guiones con IA | De una idea a un vídeo en una pantalla |
+| 5 | Subtítulos | De una idea a un vídeo en una pantalla |
 
 ## Lo que falta por decidir
 
