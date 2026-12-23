@@ -6,7 +6,7 @@ Aplicación web para crear vídeos cortos (24 segundos como máximo) en los que 
 
 | Archivo | Qué es | Coste |
 |---|---|---|
-| `avatar-fal.html` | **Aplicación principal.** Entrevista → guion del tip; vídeo base + voz → vídeo con los labios ajustados por LatentSync | 0,20 $ por vídeo |
+| `avatar-fal.html` | **Aplicación principal.** Entrevista → borrador con IA → guion validado; vídeo base + voz → vídeo con los labios ajustados por LatentSync | 0,20 $ por vídeo |
 | `ensayo-foto.html` | Primer prototipo: anima una foto en el navegador, sin IA ni conexión | 0 $ |
 | `docs/especificaciones.md` | Idea, especificaciones, costes y plan por sesiones | |
 
@@ -14,10 +14,12 @@ Aplicación web para crear vídeos cortos (24 segundos como máximo) en los que 
 
 1. Descarga el repositorio y abre `avatar-fal.html` con Chrome. No hay que instalar nada.
 2. Crea una clave en <https://fal.ai/dashboard/keys> con el permiso «API» y asegúrate de tener saldo.
-3. Responde a las preguntas de «El tip» y pulsa «Crear guion». Cambia lo que no suene a ti.
-4. Elige un vídeo de 24 a 40 segundos mirando a cámara, o grábalo ahí mismo.
-5. Graba o elige la voz. Se usan los primeros 24 segundos.
-6. Pega la clave y pulsa «Crear vídeo por 0,20 $».
+3. Pega la clave en «Crear» si no la cargas de `clave-local.js`.
+4. Responde a las preguntas de «El tip» y pulsa «Redactar borrador con IA».
+5. Revisa el borrador, cambia lo que no suene a ti y pulsa «Validar guion». Hasta entonces no se puede grabar la voz ni crear el vídeo.
+6. Elige un vídeo de 24 a 40 segundos mirando a cámara, o grábalo ahí mismo.
+7. Graba o elige la voz. Se usan los primeros 24 segundos.
+8. Pulsa «Crear vídeo por 0,20 $».
 
 Guarda el vídeo el mismo día: se pide a fal.ai que lo borre al cabo de un día.
 
@@ -38,19 +40,24 @@ Es un solo archivo, sin librerías ni compilación.
 3. Se encarga el trabajo a [`fal-ai/latentsync`](https://fal.ai/models/fal-ai/latentsync/api) y se consulta su estado hasta que termina.
 4. Si se corta la conexión, retoma el mismo encargo sin pagar otro.
 
-La entrevista («El tip») une las respuestas en un guion con plantillas, dentro del navegador y sin coste. `montar()` contiene los tres órdenes posibles y `LETRAS`, la velocidad de lectura con la que se estima la duración. «Copiar petición para una IA» prepara el texto para pegarlo en cualquier asistente. Las respuestas se guardan en el `localStorage` del navegador.
+«Redactar borrador con IA» envía las respuestas a [`openrouter/router`](https://fal.ai/models/openrouter/router/api) de fal.ai, con el modelo `LLM` y las instrucciones de `SISTEMA`. Si el texto pasa de 24 segundos, pide una sola vez que lo acorte. El coste real que devuelve fal.ai se suma al gasto de la sesión.
 
-Los límites y el precio mostrado están al principio del `<script>`: `MAX`, `MAXV`, `PRICE` y `MODEL`. El precio es un texto fijo; si cambia en fal.ai, hay que actualizarlo.
+«Unir respuestas sin IA» hace lo mismo con plantillas, gratis y sin conexión (`montar()`). `LETRAS` es la velocidad de lectura con la que se estima la duración.
+
+Cualquier cambio en el guion anula la validación y descarta la voz grabada, para que el audio coincida siempre con el texto aprobado. Las respuestas se guardan en el `localStorage` del navegador.
+
+Los límites y el precio mostrado están al principio del `<script>`: `MAX`, `MAXV`, `PRICE`, `MODEL` y `LLM`. El precio es un texto fijo; si cambia en fal.ai, hay que actualizarlo.
 
 ## Estado
 
 - [x] Prototipo con foto
 - [x] Aplicación conectada a fal.ai, probada con respuestas simuladas
 - [x] Primera prueba real con una cuenta de fal.ai
-- [x] Entrevista para crear el guion del tip
+- [x] Entrevista, borrador con IA y validación del guion (IA probada con respuestas simuladas)
+- [ ] Primer borrador real con IA
 - [ ] Decidir si la calidad de LatentSync convence
 - [ ] Voz clonada: escribir el texto y recibir el vídeo
 - [ ] Servidor, acceso de usuarios y límites
-- [ ] Subtítulos y guiones con IA
+- [ ] Subtítulos
 
 Usad solo caras y voces propias o con permiso. El `.gitignore` evita subir grabaciones.
