@@ -48,6 +48,7 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 - Exigir que una persona valide el guion antes de crear el vídeo.
 - Partir de un vídeo corto de la persona o de una foto de frente.
 - Usar una voz grabada en el momento o un archivo de audio.
+- Guardar los vídeos y las voces que se graban, para reutilizarlos en otra sesión. Cada voz va unida al guion validado con el que se grabó.
 - Exportar el vídeo en cuadrado, vertical u horizontal.
 - Funcionar en el navegador, sin instalar nada y en cualquier ordenador.
 - Ofrecer un ensayo gratis en el dispositivo y un vídeo realista con fal.ai.
@@ -64,6 +65,7 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 - Duración: 24 segundos como máximo por vídeo. Coste: unos 0,21 $ por vídeo y nada si no se usa.
 - La clave de fal.ai se guarda en un servidor, nunca en la página: [quien abra la página podría verla](https://fal.ai/docs/documentation/model-apis/inference/proxy-setup) y gastar nuestro saldo.
 - Cada usuario tiene un máximo de vídeos, para que nadie agote el saldo.
+- Las grabaciones guardadas se quedan en el navegador de cada persona, que puede descargarlas o borrarlas.
 - Avisamos de que las respuestas se envían a fal.ai al redactar con IA, y la cara y la voz al crear el vídeo realista. El ensayo gratis no envía nada.
 - Solo se usan caras y voces propias o con permiso.
 
