@@ -17,8 +17,8 @@ Aplicación web para crear vídeos cortos (24 segundos como máximo) en los que 
 3. Pega la clave en «Crear» si no la cargas de `clave-local.js`.
 4. Responde a las preguntas de «El tip» y pulsa «Redactar borrador con IA».
 5. Revisa el borrador, cambia lo que no suene a ti y, si pasa de 24 segundos, pulsa «Acortar con IA». Después pulsa «Validar guion». Hasta entonces no se puede grabar la voz ni crear el vídeo.
-6. Elige un vídeo de 24 a 40 segundos mirando a cámara, o grábalo ahí mismo.
-7. Graba o elige la voz. Se usan los primeros 24 segundos.
+6. Elige un vídeo de 24 a 40 segundos mirando a cámara, o grábalo ahí mismo. Los que grabes se guardan y podrás elegirlos otro día en «Vídeos ya grabados».
+7. Graba o elige la voz. Se usan los primeros 24 segundos. Las que grabes quedan en «Voces ya grabadas», cada una con su guion.
 8. Pulsa «Crear vídeo por 0,20 $».
 
 Guarda el vídeo el mismo día: se pide a fal.ai que lo borre al cabo de un día.
@@ -46,6 +46,14 @@ Es un solo archivo, sin librerías ni compilación.
 
 Cualquier cambio en el guion anula la validación y descarta la voz grabada, para que el audio coincida siempre con el texto aprobado. Las respuestas se guardan en el `localStorage` del navegador.
 
+### Grabaciones guardadas
+
+Lo que se graba en la aplicación se guarda en el navegador (IndexedDB, base `avatar-grabaciones`). No se sube al repositorio ni a ningún servidor.
+
+- Solo aparecen en el mismo navegador y ordenador. Se pierden si se borran los datos del navegador: «Descargar» guarda una copia como archivo.
+- Los archivos que se eligen del ordenador no se guardan, porque ya están ahí.
+- Cada voz guarda el guion validado con el que se grabó. Al usarla, ese guion vuelve ya validado y sustituye al que haya en pantalla; «Recuperar el anterior» lo deshace.
+
 Los límites y el precio mostrado están al principio del `<script>`: `MAX`, `MAXV`, `PRICE`, `MODEL` y `LLM`. El precio es un texto fijo; si cambia en fal.ai, hay que actualizarlo.
 
 ## Estado
@@ -56,6 +64,7 @@ Los límites y el precio mostrado están al principio del `<script>`: `MAX`, `MA
 - [x] Entrevista, borrador con IA y validación del guion
 - [x] Primer borrador real con IA
 - [x] Varios beneficios por tip y recorte automático del guion, probados con la IA real (el botón «Acortar con IA», con respuestas simuladas)
+- [x] Vídeos y voces grabados que se pueden reutilizar en otra sesión
 - [ ] Decidir si la calidad de LatentSync convence
 - [ ] Voz clonada: escribir el texto y recibir el vídeo
 - [ ] Servidor, acceso de usuarios y límites

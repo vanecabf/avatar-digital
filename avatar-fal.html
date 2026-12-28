@@ -35,6 +35,12 @@ fieldset .row{margin:6px 0 8px}
 .chip:has(:checked){border-color:var(--ink);background:var(--soft)}
 .chip input{width:18px;height:18px;margin:0;accent-color:var(--hot)}
 .over{color:var(--hot)}
+.lib{margin-top:16px;border-top:2px solid var(--line);padding-top:12px}
+.lib h3{font-size:16px;font-weight:500;margin:0}
+.lib ul{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow-y:auto}
+.lib li{padding:10px 2px;border-bottom:1px solid var(--line)}
+.lib li span{display:block;font-size:15px;margin-bottom:8px;overflow-wrap:anywhere}
+.lib button{font-size:15px;padding:8px 12px}
 #result video{max-height:60vh}
 .state{font-weight:500;margin:10px 0 0!important}
 #msg{font-weight:500;margin:12px 0 0;min-height:1.5em}
@@ -90,6 +96,7 @@ a{color:inherit}
 <button id="cam">Grabar con la cámara</button>
 </div>
 <p class="state" id="video-state" role="status">Falta el vídeo.</p>
+<div class="lib" id="lib-video" hidden><h3>Vídeos ya grabados</h3><ul></ul></div>
 </section>
 
 <section>
@@ -101,6 +108,7 @@ a{color:inherit}
 </div>
 <audio id="voice" controls hidden></audio>
 <p class="state" id="audio-state" role="status">Falta la voz.</p>
+<div class="lib" id="lib-voz" hidden><h3>Voces ya grabadas</h3><p class="note">Cada voz recupera el guion con el que se grabó, ya validado.</p><ul></ul></div>
 </section>
 
 <section class="wide">
@@ -111,6 +119,7 @@ a{color:inherit}
 <p id="msg" role="status"></p>
 <div id="result" hidden><video id="final" controls playsinline></video><div class="row"><a id="save" class="btn main" target="_blank" rel="noopener">Guardar vídeo</a></div></div>
 <p class="note">La clave no se guarda en la página. Para no pegarla cada vez, escríbela en <code>clave-local.js</code>, junto a este archivo: git lo ignora y no se sube. No la escribas en este archivo ni la envíes por chat.</p>
+<p class="note">Los vídeos y las voces que grabas aquí se guardan solo en este navegador, para usarlos otro día. Se pierden si borras los datos del navegador: descarga una copia de los que quieras conservar.</p>
 <p class="note">Al crear el vídeo, la grabación y el audio se envían a fal.ai, con la petición de borrarlos al cabo de un día. Usa solo caras y voces propias o con permiso.</p>
 </section>
 </div>
@@ -128,6 +137,7 @@ function sync(){
   $('go').textContent=pending&&!busy?'Seguir esperando el vídeo':'Crear vídeo por 0,20 $';
   $('cam').textContent=rec?.kind==='cam'?'Terminar':'Grabar con la cámara';$('mic').textContent=rec?.kind==='mic'?'Terminar':'Grabar mi voz';
   $('cam').disabled=busy||rec?.kind==='mic';$('mic').disabled=redactando||busy||rec?.kind==='cam'||(!validado&&rec?.kind!=='mic');$('redactar').disabled=$('armar').disabled=redactando||busy||!!rec;$('script').readOnly=redactando||busy||!!rec;$('validar').disabled=redactando||busy||!!rec||!!validado||!$('script').value.trim();$('deshacer').disabled=redactando||busy||!!rec;$('acortar').disabled=redactando||busy||!!rec;$('limpiar').disabled=redactando;$('video-file').disabled=busy||!!rec;$('audio-file').disabled=redactando||busy||!!rec;
+  document.querySelectorAll('.lib button').forEach(b=>b.disabled=redactando||busy||!!rec);
 }
 $('fal-key').addEventListener('input',sync);
 if(typeof window.FAL_KEY==='string'&&window.FAL_KEY.trim()){$('fal-key').value=window.FAL_KEY.trim();$('fal-key').placeholder='Cargada de clave-local.js';}
@@ -236,18 +246,59 @@ $('limpiar').onclick=()=>{TEXTOS.forEach(i=>$(i).value='');document.querySelecto
 try{const m=JSON.parse(localStorage.getItem('avatar-tip'));if(m){TEXTOS.forEach((i,n)=>$(i).value=m.t[n]||'');document.querySelectorAll('input[name=gana]').forEach(e=>e.checked=[].concat(m.g).includes(e.value));for(const id of ['quien-'+m.q,'donde-'+m.d])if($(id))$(id).checked=true}}catch(e){}
 preguntar();cambiado();
 
+/* ---------- Grabaciones guardadas en este navegador (IndexedDB) ---------- */
+// Cada una es {id, tipo:'video'|'voz', blob, d, fecha, texto}; «texto» es el guion validado con el que se grabó la voz.
+const almacen=(modo,hacer)=>new Promise((ok,no)=>{
+  const a=indexedDB.open('avatar-grabaciones',1);
+  a.onupgradeneeded=()=>a.result.createObjectStore('grabaciones',{keyPath:'id',autoIncrement:true});
+  a.onerror=()=>no(a.error);
+  a.onsuccess=()=>{const db=a.result,t=db.transaction('grabaciones',modo),r=hacer(t.objectStore('grabaciones'));
+    t.oncomplete=()=>{db.close();ok(r.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}};
+});
+async function guardarGrabacion(tipo,blob,d,texto=''){
+  try{await almacen('readwrite',s=>s.add({tipo,blob,d,texto,fecha:Date.now()}));navigator.storage?.persist?.().catch(()=>{});await listar();return ' Guardado para otro día.'}
+  catch(e){return ' No se ha podido guardar en este navegador: solo sirve para esta sesión.'}
+}
+const cuando=f=>new Date(f).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function boton(texto,accion){const b=document.createElement('button');b.textContent=texto;b.onclick=()=>accion(b);return b}
+function descargar(g){
+  const ext=g.tipo==='voz'?'wav':g.blob.type.includes('mp4')?'mp4':'webm',a=document.createElement('a'),f=new Date(g.fecha),dos=n=>String(n).padStart(2,'0');
+  a.href=URL.createObjectURL(g.blob);a.download=`${g.tipo}-${f.getFullYear()}-${dos(f.getMonth()+1)}-${dos(f.getDate())}-${dos(f.getHours())}${dos(f.getMinutes())}.${ext}`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+async function listar(){
+  let todas=[];try{todas=await almacen('readonly',s=>s.getAll())}catch(e){/* sin almacén: la aplicación funciona igual, sin listas */}
+  for(const tipo of ['video','voz']){
+    const suyas=todas.filter(g=>g.tipo===tipo).reverse(),caja=$('lib-'+tipo);caja.hidden=!suyas.length;
+    caja.querySelector('ul').replaceChildren(...suyas.map(g=>{
+      const li=document.createElement('li'),n=document.createElement('span'),fila=document.createElement('div');fila.className='row';
+      n.textContent=`${cuando(g.fecha)} · ${secs(g.d)}${g.texto?` · «${g.texto.length>70?g.texto.slice(0,70).trimEnd()+'…':g.texto}»`:''}`;
+      fila.append(boton(tipo==='voz'?'Usar esta voz':'Usar este vídeo',()=>tipo==='voz'?usarVoz(g):setVideo(g.blob,g.blob.type.includes('mp4')?'base.mp4':'base.webm',g.d)),
+        boton('Descargar',()=>descargar(g)),
+        boton('Borrar',async b=>{if(b.textContent==='Borrar'){b.textContent='¿Seguro? Borrar';return}try{await almacen('readwrite',s=>s.delete(g.id))}catch(e){}listar()}));
+      li.append(n,fila);return li}));
+  }
+  sync();
+}
+// La voz dice un guion concreto: al recuperarla vuelve ese guion, que una persona ya validó antes de grabarla.
+function usarVoz(g){
+  if($('script').value.trim()!==g.texto)ponerGuion(g.texto);
+  validado=g.texto;say('valido','Guion de la voz elegida, validado cuando se grabó.');
+  ponerVoz({blob:g.blob,d:g.d});say('audio-state',`Voz guardada lista (${secs(g.d)}).`);sync();
+}
+
 /* ---------- Vídeo base ---------- */
 function readDuration(url){return new Promise((ok,no)=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;
   v.onloadedmetadata=()=>{if(isFinite(v.duration))return ok(v.duration);v.ondurationchange=()=>isFinite(v.duration)&&ok(v.duration);v.currentTime=1e7}; // las grabaciones WebM no traen la duración
   v.onerror=()=>no(new Error('formato'));setTimeout(()=>no(new Error('tiempo')),15000);v.src=url})}
-async function setVideo(blob,name,known){
+async function setVideo(blob,name,known,nueva){
   const url=URL.createObjectURL(blob);let d=known;
   try{d=d||await readDuration(url)}catch(e){d=null}
   if(blob.size>90e6){video=null;say('video-state','El vídeo pesa más de 90 MB. Grábalo en 1080p o recórtalo.')}
   else if(d===null){video=null;say('video-state','No puedo leer ese vídeo. Prueba con un MP4. En iPhone: Ajustes, Cámara, Formatos, «El más compatible».')}
   else if(d>MAXV+.5){video=null;say('video-state',`Dura ${secs(d)}. Recórtalo a ${MAXV} s o menos: a partir de ahí cambia el precio.`)}
   else if(d<3){video=null;say('video-state','Es demasiado corto. Graba al menos unos segundos; lo ideal son 24.')}
-  else{video={blob,name,d};say('video-state',d<MAX-1?`Listo (${secs(d)}). Si el audio dura más, los gestos se repetirán.`:`Listo (${secs(d)}).`)}
+  else{video={blob,name,d};say('video-state',d<MAX-1?`Listo (${secs(d)}). Si el audio dura más, los gestos se repetirán.`:`Listo (${secs(d)}).`);
+    if(nueva)guardarGrabacion('video',blob,d).then(t=>{if(video?.blob===blob)$('video-state').textContent+=t})}
   const old=$('base').src;$('base').srcObject=null;$('base').src=url;if(old.startsWith('blob:'))URL.revokeObjectURL(old);
   sync();
 }
@@ -265,7 +316,7 @@ $('cam').onclick=async()=>{
   if(rec){rec.stop();return}
   let s;try{s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}}})}catch(e){say('video-state','No tengo acceso a la cámara. Permítelo en el navegador o elige un vídeo grabado con el móvil.');return}
   $('base').src='';$('base').removeAttribute('src');$('base').srcObject=s;$('base').play().catch(()=>{});video=null;
-  record('cam',s,30,['video/mp4;codecs=avc1.42E01F','video/webm;codecs=vp8','video/webm'],'video-state',(b,t)=>setVideo(b,b.type.includes('mp4')?'base.mp4':'base.webm',t));
+  record('cam',s,30,['video/mp4;codecs=avc1.42E01F','video/webm;codecs=vp8','video/webm'],'video-state',(b,t)=>setVideo(b,b.type.includes('mp4')?'base.mp4':'base.webm',t,true));
 };
 
 /* ---------- Voz: siempre se convierte a WAV mono y se limita a 24 s ---------- */
@@ -277,12 +328,14 @@ function wav(buf,limit){
   return {blob:new Blob([v.buffer],{type:'audio/wav'}),d:n/sr,peak};
 }
 let ac;
-async function setAudio(blob,label){
+function ponerVoz(v){audio=v;$('voice').src=URL.createObjectURL(v.blob);$('voice').hidden=false}
+async function setAudio(blob,label,texto){
   audio=null;$('voice').hidden=true;
   try{ac=ac||new AudioContext();const b=await ac.decodeAudioData(await blob.arrayBuffer()),w=wav(b,MAX);
     if(w.peak<.01)say('audio-state','El audio no tiene sonido. Comprueba el micrófono.');
     else if(w.d<1)say('audio-state','El audio es demasiado corto.');
-    else{audio=w;$('voice').src=URL.createObjectURL(w.blob);$('voice').hidden=false;say('audio-state',b.duration>MAX+.3?`El audio dura ${secs(b.duration)}. Usaré solo los primeros ${MAX} s.`:`${label} (${secs(w.d)}).`)}
+    else{ponerVoz(w);say('audio-state',b.duration>MAX+.3?`El audio dura ${secs(b.duration)}. Usaré solo los primeros ${MAX} s.`:`${label} (${secs(w.d)}).`);
+      if(texto)guardarGrabacion('voz',w.blob,w.d,texto).then(t=>{if(audio===w)$('audio-state').textContent+=t})}
   }catch(e){say('audio-state','No puedo leer ese audio. Prueba con MP3, WAV o M4A.')}
   sync();
 }
@@ -291,7 +344,7 @@ $('mic').onclick=async()=>{
   if(rec){rec.stop();return}
   let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){say('audio-state','No tengo acceso al micrófono. Permítelo en el navegador o elige un audio.');return}
   if(redactando||busy||rec||!validado){s.getTracks().forEach(t=>t.stop());return} // algo ha cambiado mientras se pedía permiso para el micrófono
-  $('voice').pause();record('mic',s,MAX,['audio/webm;codecs=opus','audio/mp4'],'audio-state',b=>setAudio(b,'Grabación lista'));
+  const texto=validado;$('voice').pause();record('mic',s,MAX,['audio/webm;codecs=opus','audio/mp4'],'audio-state',b=>setAudio(b,'Grabación lista',texto));
 };
 
 /* ---------- fal.ai ---------- */
@@ -353,6 +406,7 @@ $('go').onclick=async()=>{
   busy=false;sync();
 };
 addEventListener('beforeunload',e=>{if(busy||pending)e.preventDefault()});
+listar();
 sync();
 }
 </script>
