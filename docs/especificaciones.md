@@ -74,6 +74,8 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 
 ## Opciones en fal.ai y lo que cuestan
 
+Decidido el 30 de diciembre de 2026: la aplicación permite partir de una imagen, con HeyGen Avatar 6 Turbo, o de un vídeo, con LatentSync.
+
 fal.ai no es un modelo: es un servicio que alquila muchos modelos, y el precio depende de cuál se elija. Lo más barato es grabar una vez un vídeo corto de la persona y cambiarle solo los labios en cada mensaje nuevo.
 
 | Modelo | Parte de | Precio en fal.ai | Vídeo de 24 s |
@@ -100,6 +102,5 @@ Falta comprobar la calidad con nuestra cara y nuestra voz.
 
 ## Lo que falta por decidir
 
-1. ¿Partimos de una imagen, de un vídeo o de los dos? La opción de la imagen, con HeyGen Avatar 6 Turbo, está en la rama `avatar-desde-imagen` hasta que decidamos si pasa a la principal.
-2. ¿Para qué se usará en el día a día? Por ejemplo, vídeos para redes, mensajes a clientes o formación.
-3. ¿Quién paga los vídeos de los demás: nosotros con un límite, o cada usuario?
+1. ¿Para qué se usará en el día a día? Por ejemplo, vídeos para redes, mensajes a clientes o formación.
+2. ¿Quién paga los vídeos de los demás: nosotros con un límite, o cada usuario?

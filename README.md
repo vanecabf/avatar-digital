@@ -78,7 +78,7 @@ Los límites y el precio mostrado están al principio del `<script>`: `MAX`, `MA
 - [x] Partir de una foto o un pantallazo con HeyGen Avatar 6 Turbo, probado con respuestas simuladas
 - [x] Aviso «Vídeo y audio generado con IA» dentro del vídeo, también para vídeos ya creados
 - [ ] Primera prueba real desde una imagen
-- [ ] Decidir si se parte de una imagen, de un vídeo o de los dos
+- [x] Decidido: se puede partir de una imagen o de un vídeo
 - [ ] Voz clonada: escribir el texto y recibir el vídeo
 - [ ] Servidor, acceso de usuarios y límites
 - [ ] Subtítulos
