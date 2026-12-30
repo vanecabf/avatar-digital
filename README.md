@@ -23,6 +23,10 @@ Aplicación web para crear vídeos cortos (24 segundos como máximo) en los que 
 7. Graba o elige la voz. Se usan los primeros 24 segundos. Las que grabes quedan en «Voces ya grabadas», cada una con su guion.
 8. Pulsa «Crear vídeo». El botón muestra el precio antes de pagar.
 
+Al terminar, la aplicación añade abajo a la derecha el aviso «Vídeo y audio generado con IA». Tarda lo que dura el vídeo: no cambies de pestaña mientras tanto.
+
+**Para probar el aviso sin gastar saldo:** en «Crear», pulsa «Añadir el aviso a un vídeo» y elige uno que ya tengas. No hace falta la clave y no se envía nada.
+
 Guarda el vídeo el mismo día: se pide a fal.ai que lo borre al cabo de un día.
 
 ## La clave de fal.ai
@@ -48,6 +52,10 @@ Es un solo archivo, sin librerías ni compilación.
 
 Cualquier cambio en el guion anula la validación y descarta la voz grabada, para que el audio coincida siempre con el texto aprobado. Las respuestas se guardan en el `localStorage` del navegador.
 
+### Aviso de IA
+
+El texto de `AVISO` se graba dentro de la imagen, así que se conserva al descargar o compartir el vídeo. Lo hace el navegador, gratis: `rotular()` reproduce el vídeo una vez, pinta el texto en cada fotograma y graba el resultado con su sonido. Si la pestaña queda oculta, se para y ofrece repetirlo; mientras tanto se puede guardar el original, sin aviso. El archivo es MP4 (H.264) si el navegador lo permite, y WebM si no.
+
 ### Grabaciones guardadas
 
 Lo que se graba en la aplicación se guarda en el navegador (IndexedDB, base `avatar-grabaciones`). No se sube al repositorio ni a ningún servidor.
@@ -56,7 +64,7 @@ Lo que se graba en la aplicación se guarda en el navegador (IndexedDB, base `av
 - Los archivos que se eligen del ordenador no se guardan, porque ya están ahí.
 - Cada voz guarda el guion validado con el que se grabó. Al usarla, ese guion vuelve ya validado y sustituye al que haya en pantalla; «Recuperar el anterior» lo deshace.
 
-Los límites y el precio mostrado están al principio del `<script>`: `MAX`, `MAXV`, `PRICE` y `MODEL` (desde un vídeo), `IMG_PRICE`, por segundo, e `IMG_MODEL` (desde una imagen) y `LLM`. Los precios son fijos en el código; si cambian en fal.ai, hay que actualizarlos.
+Los límites y el precio mostrado están al principio del `<script>`: `MAX`, `MAXV`, `PRICE` y `MODEL` (desde un vídeo), `IMG_PRICE`, por segundo, e `IMG_MODEL` (desde una imagen), `LLM` y `AVISO`. Los precios son fijos en el código; si cambian en fal.ai, hay que actualizarlos.
 
 ## Estado
 
@@ -68,6 +76,7 @@ Los límites y el precio mostrado están al principio del `<script>`: `MAX`, `MA
 - [x] Varios beneficios por tip y recorte automático del guion, probados con la IA real (el botón «Acortar con IA», con respuestas simuladas)
 - [x] Vídeos y voces grabados que se pueden reutilizar en otra sesión
 - [x] Partir de una foto o un pantallazo con HeyGen Avatar 6 Turbo, probado con respuestas simuladas
+- [x] Aviso «Vídeo y audio generado con IA» dentro del vídeo, también para vídeos ya creados
 - [ ] Primera prueba real desde una imagen
 - [ ] Decidir si se parte de una imagen, de un vídeo o de los dos
 - [ ] Voz clonada: escribir el texto y recibir el vídeo

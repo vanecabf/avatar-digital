@@ -51,6 +51,7 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 - Si se parte de una imagen, admitir una foto o un pantallazo y poder recortar a la persona.
 - Usar una voz grabada en el momento o un archivo de audio.
 - Guardar los vídeos y las voces que se graban, para reutilizarlos en otra sesión. Cada voz va unida al guion validado con el que se grabó.
+- Llevar siempre, abajo a la derecha y de forma discreta, el aviso «Vídeo y audio generado con IA». También se puede añadir, gratis, a un vídeo ya creado.
 - Exportar el vídeo en cuadrado, vertical u horizontal.
 - Funcionar en el navegador, sin instalar nada y en cualquier ordenador.
 - Ofrecer un ensayo gratis en el dispositivo y un vídeo realista con fal.ai.

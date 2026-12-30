@@ -134,7 +134,8 @@ a{color:inherit}
 <input type="password" id="fal-key" autocomplete="off" spellcheck="false" placeholder="Pégala aquí">
 <div class="row"><button id="go" class="main" disabled>Crear vídeo</button><span id="spent"></span></div>
 <p id="msg" role="status"></p>
-<div id="result" hidden><video id="final" controls playsinline></video><div class="row"><a id="save" class="btn main" target="_blank" rel="noopener">Guardar vídeo</a></div></div>
+<div id="result" hidden><video id="final" controls playsinline></video><div class="row"><a id="save" class="btn main" target="_blank" rel="noopener">Guardar vídeo</a><button id="reintentar" hidden>Añadir el aviso</button></div></div>
+<div class="lib"><h3>¿Ya tienes un vídeo creado?</h3><p class="note">Elígelo y le añadimos abajo a la derecha «<span id="texto-aviso"></span>». Es gratis: se hace en este ordenador, sin clave y sin enviar nada.</p><div class="row" style="margin-top:10px"><label class="btn"><input type="file" id="hecho-file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.m4v">Añadir el aviso a un vídeo</label></div></div>
 <p class="note">La clave no se guarda en la página. Para no pegarla cada vez, escríbela en <code>clave-local.js</code>, junto a este archivo: git lo ignora y no se sube. No la escribas en este archivo ni la envíes por chat.</p>
 <p class="note">Los vídeos y las voces que grabas aquí se guardan solo en este navegador, para usarlos otro día. Se pierden si borras los datos del navegador: descarga una copia de los que quieras conservar.</p>
 <p class="note">Al crear el vídeo, la imagen o la grabación y el audio se envían a fal.ai, con la petición de borrarlos al cabo de un día. Si partes de una imagen, los procesa HeyGen. Usa solo caras y voces propias o con permiso.</p>
@@ -145,7 +146,7 @@ a{color:inherit}
 <script src="clave-local.js"></script>
 <script>
 {
-const $=id=>document.getElementById(id), MAX=24, MAXV=40, PRICE=0.20, MODEL='fal-ai/latentsync', IMG_PRICE=0.05, IMG_MODEL='heygen/avatar-6/turbo/image-to-video', LLM='anthropic/claude-haiku-5.5', DAY=JSON.stringify({expiration_duration_seconds:86400});
+const $=id=>document.getElementById(id), MAX=24, MAXV=40, PRICE=0.20, MODEL='fal-ai/latentsync', IMG_PRICE=0.05, IMG_MODEL='heygen/avatar-6/turbo/image-to-video', LLM='anthropic/claude-haiku-5.5', AVISO='Vídeo y audio generado con IA', DAY=JSON.stringify({expiration_duration_seconds:86400});
 let video=null, imagen=null, audio=null, rec=null, busy=false, spent=0, pending=null, validado='', redactando=false;
 const say=(id,t)=>$(id).textContent=t, secs=n=>`${Math.round(n)} s`, wait=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -154,7 +155,7 @@ const conImagen=()=>$('origen-imagen').checked, dolares=n=>n.toFixed(2).replace(
 const precio=()=>conImagen()?IMG_PRICE*(audio?audio.d:MAX):PRICE;
 function sync(){
   const im=conImagen(),quieto=redactando||busy||!!rec;$('con-imagen').hidden=!im;$('con-video').hidden=im;
-  $('origen-imagen').disabled=$('origen-video').disabled=$('foto-file').disabled=$('recortar').disabled=$('entera').disabled=quieto;
+  $('origen-imagen').disabled=$('origen-video').disabled=$('foto-file').disabled=$('hecho-file').disabled=$('reintentar').disabled=$('recortar').disabled=$('entera').disabled=quieto;
   $('go').disabled=redactando||busy||!!rec||!(pending||(validado&&(im?imagen:video)&&audio&&$('fal-key').value.trim()));
   $('go').textContent=pending&&!busy?'Seguir esperando el vídeo':`Crear vídeo por ${!im?'':audio?'unos ':'hasta '}${dolares(precio())}`;
   $('cam').textContent=rec?.kind==='cam'?'Terminar':'Grabar con la cámara';$('mic').textContent=rec?.kind==='mic'?'Terminar':'Grabar mi voz';
@@ -439,6 +440,59 @@ async function follow(){
   }
   return fal(base);
 }
+/* ---------- Aviso de IA: se graba dentro de la imagen, reproduciendo el vídeo una vez en este ordenador ---------- */
+$('texto-aviso').textContent=AVISO;
+function pintarAviso(c,w,h){
+  let t=Math.max(11,Math.min(w,h)*.026);const letra=()=>c.font=`500 ${t}px Rubik,system-ui,sans-serif`;letra();
+  const tope=w*.7,ancho=c.measureText(AVISO).width;if(ancho>tope){t*=tope/ancho;letra()}
+  const m=Math.min(w,h)*.03,px=t*.6,an=c.measureText(AVISO).width+px*2,al=t*1.8,x=w-m-an,y=h-m-al;
+  c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.roundRect(x,y,an,al,al/4);c.fill();
+  c.fillStyle='rgba(255,255,255,.92)';c.textBaseline='middle';c.fillText(AVISO,x+px,y+al/2);
+}
+async function rotular(blob){
+  const v=document.createElement('video'),url=URL.createObjectURL(blob);v.playsInline=true;v.preload='auto';
+  let ctx,grab,iv;
+  try{
+    await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no(new Error('formato'));setTimeout(()=>no(new Error('formato')),20000);v.src=url});
+    const w=v.videoWidth&~1,h=v.videoHeight&~1;if(!w||!h)throw new Error('formato');
+    const lienzo=document.createElement('canvas');lienzo.width=w;lienzo.height=h;const c=lienzo.getContext('2d');
+    await document.fonts.load('500 20px Rubik').catch(()=>{});
+    const cuadro=()=>{c.drawImage(v,0,0,w,h);pintarAviso(c,w,h)};
+    ctx=new AudioContext();await ctx.resume();const salida=ctx.createMediaStreamDestination();ctx.createMediaElementSource(v).connect(salida);
+    const flujo=new MediaStream([...lienzo.captureStream().getVideoTracks(),...salida.stream.getAudioTracks()]);
+    const tipo=['video/mp4;codecs=avc1.640033,mp4a.40.2','video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.640033,opus','video/mp4;codecs=avc1.640028,opus','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    grab=new MediaRecorder(flujo,{...(tipo&&{mimeType:tipo}),videoBitsPerSecond:12e6,audioBitsPerSecond:192e3});const partes=[];grab.ondataavailable=e=>e.data.size&&partes.push(e.data);
+    await new Promise((ok,no)=>{
+      // Con la pestaña oculta el navegador deja de pintar y el vídeo saldría congelado: se para y se repite.
+      const oculta=()=>{if(document.hidden)no(new Error('oculta'))};document.addEventListener('visibilitychange',oculta);oculta();
+      const fin=()=>document.removeEventListener('visibilitychange',oculta);
+      let ultimo=-1,parado=0;iv=setInterval(()=>{if(v.currentTime===ultimo){if(++parado>40)no(new Error('parado'))}else{ultimo=v.currentTime;parado=0}
+        say('msg',`Añadiendo el aviso… ${Math.floor(v.currentTime)}${isFinite(v.duration)?' de '+Math.round(v.duration):''} s. No cambies de pestaña.`)},250);
+      grab.onstop=()=>{fin();ok()};grab.onerror=e=>{fin();no(e.error||new Error('grabar'))};v.onerror=()=>no(new Error('formato'));
+      v.onended=()=>{cuadro();setTimeout(()=>grab.state!=='inactive'&&grab.stop(),120)};
+      const paso=()=>{cuadro();if(!v.ended)v.requestVideoFrameCallback(paso)};
+      cuadro();v.requestVideoFrameCallback(paso);grab.start(1000);v.play().catch(no);
+    });
+    return new Blob(partes,{type:(grab.mimeType||tipo||'').split(';')[0]});
+  }finally{clearInterval(iv);v.pause();v.onended=null;if(grab&&grab.state!=='inactive'){grab.onstop=null;grab.stop()}ctx?.close();v.removeAttribute('src');URL.revokeObjectURL(url)}
+}
+let crudo=null; // el vídeo sin aviso, por si hay que repetirlo
+function enseñar(blob,ext){
+  const u=URL.createObjectURL(blob),viejo=$('final').src;$('final').src=u;$('save').href=u;$('save').download=`avatar-${Date.now()}.${ext}`;if(viejo.startsWith('blob:'))URL.revokeObjectURL(viejo);$('result').hidden=false;
+}
+// Devuelve la frase que cuenta cómo ha ido. Si falla, se ve el vídeo original y se puede repetir sin pagar.
+async function ponerAviso(){
+  $('result').hidden=true;$('final').pause();
+  try{const b=await rotular(crudo);enseñar(b,b.type.includes('mp4')?'mp4':'webm');$('save').textContent='Guardar vídeo';$('reintentar').hidden=true;return `Lleva el aviso «${AVISO}» abajo a la derecha.`}
+  catch(e){
+    if(e.message==='formato'){return 'No puedo leer ese vídeo. Prueba con un MP4.'}
+    enseñar(crudo,crudo.type.includes('webm')?'webm':'mp4');$('save').textContent='Guardar sin aviso';$('reintentar').hidden=false;
+    return (e.message==='oculta'?'La pestaña ha quedado oculta y el aviso no se ha podido añadir.':'No se ha podido añadir el aviso.')+' Pulsa «Añadir el aviso» para repetirlo gratis.';
+  }
+}
+$('hecho-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;busy=true;sync();crudo=f;say('msg','Leyendo el vídeo…');say('msg',await ponerAviso());busy=false;sync()};
+$('reintentar').onclick=async()=>{busy=true;sync();say('msg',await ponerAviso());busy=false;sync()};
+
 $('go').onclick=async()=>{
   busy=true;sync();
   try{
@@ -456,9 +510,11 @@ $('go').onclick=async()=>{
     const out=await follow(),url=out.video?.url;
     if(!/^https:\/\//.test(url||''))throw new FalError(500,'La respuesta no trae ningún vídeo');
     const took=stamp(pending.t);gastar(pending.coste);pending=null;
-    $('final').src=url;$('save').href=url;$('save').removeAttribute('download');$('result').hidden=false;
-    say('msg',`Vídeo creado en ${took}. Guárdalo hoy: fal.ai lo borrará al cabo de un día.`);
-    try{const b=await (await fetch(url)).blob(),u=URL.createObjectURL(b);$('save').href=u;$('save').download=`avatar-${Date.now()}.mp4`}catch(e){/* el enlace directo sigue sirviendo */}
+    const listo=`Vídeo creado en ${took}.`;let b=null;say('msg',listo+' Descargándolo…');
+    try{const r=await fetch(url);if(r.ok)b=await r.blob()}catch(e){/* queda el enlace directo */}
+    if(b){crudo=b;say('msg',`${listo} ${await ponerAviso()} Guárdalo hoy: el original se borra de fal.ai al cabo de un día.`)}
+    else{$('final').src=url;$('save').href=url;$('save').removeAttribute('download');$('save').textContent='Guardar sin aviso';$('reintentar').hidden=true;$('result').hidden=false;
+      say('msg',`${listo} No he podido descargarlo para añadir el aviso: guárdalo hoy y elígelo en «Añadir el aviso a un vídeo».`)}
   }catch(e){
     const net=!(e instanceof FalError);
     if(e instanceof FalError&&e.status!==401&&e.status!==403)pending=null;
