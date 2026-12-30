@@ -35,6 +35,7 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 | 50 | 10,45 $ | 67,89 $ |
 | 200 | 41,80 $ | 271,56 $ |
 
+- **Desde una imagen con HeyGen Avatar 6 Turbo:** 1,20 $ por vídeo de 24 segundos con la voz grabada, seis veces más que desde un vídeo (0,20 $). Se paga por segundo: uno de 12 segundos cuesta 0,60 $.
 - **Frente a una suscripción:** el plan Creator de HeyGen cuesta [29 $ al mes](https://www.heygen.com/pricing), se use o no. Con LatentSync gastamos menos hasta unos 138 vídeos al mes; con Kling, solo hasta unos 21.
 - **Repeticiones:** cada intento se paga. Si hay que generar un vídeo dos veces, su coste se dobla.
 - **Servidor:** el plan gratuito de Cloudflare Workers admite [100.000 peticiones al día](https://developers.cloudflare.com/workers/platform/pricing/), suficiente para empezar sin sumar coste.
@@ -47,8 +48,10 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 - Redactar con IA el guion del tip a partir de una entrevista.
 - Exigir que una persona valide el guion antes de crear el vídeo.
 - Partir de un vídeo corto de la persona o de una foto de frente.
+- Si se parte de una imagen, admitir una foto o un pantallazo y poder recortar a la persona.
 - Usar una voz grabada en el momento o un archivo de audio.
 - Guardar los vídeos y las voces que se graban, para reutilizarlos en otra sesión. Cada voz va unida al guion validado con el que se grabó.
+- Llevar siempre, abajo a la derecha y de forma discreta, el aviso «Vídeo y audio generado con IA». También se puede añadir, gratis, a un vídeo ya creado.
 - Exportar el vídeo en cuadrado, vertical u horizontal.
 - Funcionar en el navegador, sin instalar nada y en cualquier ordenador.
 - Ofrecer un ensayo gratis en el dispositivo y un vídeo realista con fal.ai.
@@ -62,7 +65,7 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 
 **Límites que nos ponemos**
 
-- Duración: 24 segundos como máximo por vídeo. Coste: unos 0,21 $ por vídeo y nada si no se usa.
+- Duración: 24 segundos como máximo por vídeo. Coste: unos 0,21 $ por vídeo desde un vídeo, 1,20 $ desde una imagen, y nada si no se usa.
 - La clave de fal.ai se guarda en un servidor, nunca en la página: [quien abra la página podría verla](https://fal.ai/docs/documentation/model-apis/inference/proxy-setup) y gastar nuestro saldo.
 - Cada usuario tiene un máximo de vídeos, para que nadie agote el saldo.
 - Las grabaciones guardadas se quedan en el navegador de cada persona, que puede descargarlas o borrarlas.
@@ -71,11 +74,14 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 
 ## Opciones en fal.ai y lo que cuestan
 
+Decidido el 30 de diciembre de 2026: la aplicación permite partir de una imagen, con HeyGen Avatar 6 Turbo, o de un vídeo, con LatentSync.
+
 fal.ai no es un modelo: es un servicio que alquila muchos modelos, y el precio depende de cuál se elija. Lo más barato es grabar una vez un vídeo corto de la persona y cambiarle solo los labios en cada mensaje nuevo.
 
 | Modelo | Parte de | Precio en fal.ai | Vídeo de 24 s |
 | --- | --- | --- | --- |
 | [LatentSync](https://fal.ai/models/fal-ai/latentsync) | Un vídeo de la persona y un audio | 0,20 $ por vídeo de hasta 40 s | 0,20 $ |
+| [HeyGen Avatar 6 Turbo](https://fal.ai/models/heygen/avatar-6/turbo/image-to-video), 1080p | Una foto y un audio | 0,05 $ por segundo | 1,20 $ |
 | [Kling AI Avatar v2 Standard](https://fal.ai/models/fal-ai/kling-video/ai-avatar/v2/standard) | Una foto y un audio | 0,0562 $ por segundo | 1,35 $ |
 | [VEED Fabric 1.0](https://fal.ai/models/veed/fabric-1.0), 480p | Una foto y un audio | 0,08 $ por segundo | 1,92 $ |
 | [Chatterbox Multilingual](https://fal.ai/models/fal-ai/chatterbox/text-to-speech/multilingual) (voz clonada en español) | Un texto y una muestra de voz | 0,025 $ por 1.000 caracteres | 0,01 $ |
@@ -96,6 +102,5 @@ Falta comprobar la calidad con nuestra cara y nuestra voz.
 
 ## Lo que falta por decidir
 
-1. ¿Nos convence la calidad de LatentSync? Empezamos por un vídeo nuestro; la foto con Kling queda como alternativa.
-2. ¿Para qué se usará en el día a día? Por ejemplo, vídeos para redes, mensajes a clientes o formación.
-3. ¿Quién paga los vídeos de los demás: nosotros con un límite, o cada usuario?
+1. ¿Para qué se usará en el día a día? Por ejemplo, vídeos para redes, mensajes a clientes o formación.
+2. ¿Quién paga los vídeos de los demás: nosotros con un límite, o cada usuario?
