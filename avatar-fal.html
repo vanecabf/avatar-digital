@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Avatar con vuestro vídeo</title>
+<title>Avatar que habla</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffc53d,#221a06);--ink:light-dark(#1c1503,#fff3d1);--panel:light-dark(#fff,#33280d);--line:light-dark(#1c150355,#fff3d155);--hot:light-dark(#c8202f,#ff7a70);--onhot:light-dark(#fff,#2a0606);--soft:light-dark(#fff0c9,#46380f)}
@@ -41,6 +41,8 @@ fieldset .row{margin:6px 0 8px}
 .lib li{padding:10px 2px;border-bottom:1px solid var(--line)}
 .lib li span{display:block;font-size:15px;margin-bottom:8px;overflow-wrap:anywhere}
 .lib button{font-size:15px;padding:8px 12px}
+#foto{max-width:100%;max-height:360px;border-radius:12px;display:block;margin:0 auto 12px}
+#foto.corta{cursor:crosshair;touch-action:none;outline:3px dashed var(--hot);outline-offset:2px}
 #result video{max-height:60vh}
 .state{font-weight:500;margin:10px 0 0!important}
 #msg{font-weight:500;margin:12px 0 0;min-height:1.5em}
@@ -52,8 +54,8 @@ a{color:inherit}
 <body>
 <main>
 <header>
-<h1>Avatar con vuestro vídeo</h1>
-<p>Cuenta tu tip respondiendo a unas preguntas, valida el borrador, graba la voz y fal.ai ajusta los labios de tu vídeo. Máximo 24 segundos.</p>
+<h1>Avatar que habla</h1>
+<p>Cuenta tu tip respondiendo a unas preguntas, valida el borrador, graba la voz y conviértela en un vídeo a partir de una imagen o de un vídeo tuyo. Máximo 24 segundos.</p>
 </header>
 <div class="cols">
 
@@ -88,7 +90,21 @@ a{color:inherit}
 </section>
 
 <section>
-<h2>Vídeo base</h2>
+<h2>Imagen o vídeo de partida</h2>
+<fieldset><legend>¿De qué partimos?</legend><div class="row">
+<label class="chip"><input type="radio" name="origen" value="imagen" id="origen-imagen" checked>Una imagen</label>
+<label class="chip"><input type="radio" name="origen" value="video" id="origen-video">Un vídeo</label></div></fieldset>
+<div id="con-imagen">
+<p>Una foto o un pantallazo con una sola persona, de frente, con la cara entera y nítida. HeyGen le mueve los labios, la cara y el cuerpo.</p>
+<canvas id="foto" role="img" aria-label="Imagen elegida" hidden></canvas>
+<div class="row">
+<label class="btn"><input type="file" id="foto-file" accept="image/*">Elegir imagen</label>
+<button id="recortar" hidden>Recortar</button><button id="entera" hidden>Imagen entera</button>
+</div>
+<p class="note">También puedes pegar un pantallazo con Ctrl + V.</p>
+<p class="state" id="foto-state" role="status">Falta la imagen.</p>
+</div>
+<div id="con-video" hidden>
 <p>De 24 a 40 segundos, mirando a cámara, con buena luz, la cara entera y sin taparse la boca.</p>
 <video id="base" controls playsinline muted></video>
 <div class="row">
@@ -97,6 +113,7 @@ a{color:inherit}
 </div>
 <p class="state" id="video-state" role="status">Falta el vídeo.</p>
 <div class="lib" id="lib-video" hidden><h3>Vídeos ya grabados</h3><ul></ul></div>
+</div>
 </section>
 
 <section>
@@ -115,12 +132,12 @@ a{color:inherit}
 <h2>Crear</h2>
 <label for="fal-key">Clave de fal.ai</label>
 <input type="password" id="fal-key" autocomplete="off" spellcheck="false" placeholder="Pégala aquí">
-<div class="row"><button id="go" class="main" disabled>Crear vídeo por 0,20 $</button><span id="spent"></span></div>
+<div class="row"><button id="go" class="main" disabled>Crear vídeo</button><span id="spent"></span></div>
 <p id="msg" role="status"></p>
 <div id="result" hidden><video id="final" controls playsinline></video><div class="row"><a id="save" class="btn main" target="_blank" rel="noopener">Guardar vídeo</a></div></div>
 <p class="note">La clave no se guarda en la página. Para no pegarla cada vez, escríbela en <code>clave-local.js</code>, junto a este archivo: git lo ignora y no se sube. No la escribas en este archivo ni la envíes por chat.</p>
 <p class="note">Los vídeos y las voces que grabas aquí se guardan solo en este navegador, para usarlos otro día. Se pierden si borras los datos del navegador: descarga una copia de los que quieras conservar.</p>
-<p class="note">Al crear el vídeo, la grabación y el audio se envían a fal.ai, con la petición de borrarlos al cabo de un día. Usa solo caras y voces propias o con permiso.</p>
+<p class="note">Al crear el vídeo, la imagen o la grabación y el audio se envían a fal.ai, con la petición de borrarlos al cabo de un día. Si partes de una imagen, los procesa HeyGen. Usa solo caras y voces propias o con permiso.</p>
 </section>
 </div>
 </main>
@@ -128,13 +145,18 @@ a{color:inherit}
 <script src="clave-local.js"></script>
 <script>
 {
-const $=id=>document.getElementById(id), MAX=24, MAXV=40, PRICE=0.20, MODEL='fal-ai/latentsync', LLM='anthropic/claude-haiku-5.5', DAY=JSON.stringify({expiration_duration_seconds:86400});
-let video=null, audio=null, rec=null, busy=false, spent=0, pending=null, validado='', redactando=false;
+const $=id=>document.getElementById(id), MAX=24, MAXV=40, PRICE=0.20, MODEL='fal-ai/latentsync', IMG_PRICE=0.05, IMG_MODEL='heygen/avatar-6/turbo/image-to-video', LLM='anthropic/claude-haiku-5.5', DAY=JSON.stringify({expiration_duration_seconds:86400});
+let video=null, imagen=null, audio=null, rec=null, busy=false, spent=0, pending=null, validado='', redactando=false;
 const say=(id,t)=>$(id).textContent=t, secs=n=>`${Math.round(n)} s`, wait=ms=>new Promise(r=>setTimeout(r,ms));
 
+const conImagen=()=>$('origen-imagen').checked, dolares=n=>n.toFixed(2).replace('.',',')+' $';
+// Desde un vídeo el precio es fijo (PRICE); desde una imagen se paga por segundo de voz (IMG_PRICE).
+const precio=()=>conImagen()?IMG_PRICE*(audio?audio.d:MAX):PRICE;
 function sync(){
-  $('go').disabled=redactando||busy||!!rec||!(pending||(validado&&video&&audio&&$('fal-key').value.trim()));
-  $('go').textContent=pending&&!busy?'Seguir esperando el vídeo':'Crear vídeo por 0,20 $';
+  const im=conImagen(),quieto=redactando||busy||!!rec;$('con-imagen').hidden=!im;$('con-video').hidden=im;
+  $('origen-imagen').disabled=$('origen-video').disabled=$('foto-file').disabled=$('recortar').disabled=$('entera').disabled=quieto;
+  $('go').disabled=redactando||busy||!!rec||!(pending||(validado&&(im?imagen:video)&&audio&&$('fal-key').value.trim()));
+  $('go').textContent=pending&&!busy?'Seguir esperando el vídeo':`Crear vídeo por ${!im?'':audio?'unos ':'hasta '}${dolares(precio())}`;
   $('cam').textContent=rec?.kind==='cam'?'Terminar':'Grabar con la cámara';$('mic').textContent=rec?.kind==='mic'?'Terminar':'Grabar mi voz';
   $('cam').disabled=busy||rec?.kind==='mic';$('mic').disabled=redactando||busy||rec?.kind==='cam'||(!validado&&rec?.kind!=='mic');$('redactar').disabled=$('armar').disabled=redactando||busy||!!rec;$('script').readOnly=redactando||busy||!!rec;$('validar').disabled=redactando||busy||!!rec||!!validado||!$('script').value.trim();$('deshacer').disabled=redactando||busy||!!rec;$('acortar').disabled=redactando||busy||!!rec;$('limpiar').disabled=redactando;$('video-file').disabled=busy||!!rec;$('audio-file').disabled=redactando||busy||!!rec;
   document.querySelectorAll('.lib button').forEach(b=>b.disabled=redactando||busy||!!rec);
@@ -286,6 +308,41 @@ function usarVoz(g){
   ponerVoz({blob:g.blob,d:g.d});say('audio-state',`Voz guardada lista (${secs(g.d)}).`);sync();
 }
 
+/* ---------- Imagen de partida: foto o pantallazo, con recorte ---------- */
+const LADO=2048, foto=$('foto'), pincel=foto.getContext('2d');
+let original=null, zona=null, turno=0; // original: imagen cargada; zona: la parte que se usa, en píxeles de la original
+function pintar(){const z=zona;foto.width=z.w;foto.height=z.h;pincel.fillStyle='#fff';pincel.fillRect(0,0,z.w,z.h);pincel.drawImage(original,z.x,z.y,z.w,z.h,0,0,z.w,z.h)}
+function modoCorte(si){foto.classList.toggle('corta',si);$('recortar').textContent=si?'Cancelar recorte':'Recortar'}
+async function usarZona(){
+  const n=++turno;imagen=null;modoCorte(false);pintar();foto.hidden=$('recortar').hidden=false;
+  const corto=Math.min(zona.w,zona.h);$('entera').hidden=zona.w===original.width&&zona.h===original.height;sync();
+  if(corto<200){say('foto-state',`Es demasiado pequeña (${zona.w} × ${zona.h}). Usa una imagen más grande o recorta menos.`);return}
+  const e=Math.min(1,LADO/Math.max(zona.w,zona.h)),c=document.createElement('canvas');c.width=Math.round(zona.w*e);c.height=Math.round(zona.h*e);c.getContext('2d').drawImage(foto,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));if(n!==turno)return;
+  if(!blob){say('foto-state','No he podido preparar la imagen. Prueba con otra.');return}
+  imagen={blob};say('foto-state',`Imagen lista (${c.width} × ${c.height}).${corto<512?' Es pequeña: puede verse borrosa.':''} Si sale algo más que la persona, recórtala.`);sync();
+}
+async function setImagen(blob){
+  const n=++turno;imagen=null;say('foto-state','Leyendo la imagen…');sync();
+  let b;try{b=await createImageBitmap(blob)}catch(e){if(n===turno){original=null;foto.hidden=$('recortar').hidden=$('entera').hidden=true;say('foto-state','No puedo leer esa imagen. Prueba con JPG o PNG, o haz un pantallazo de ella.')}return}
+  if(n!==turno)return;
+  original=b;zona={x:0,y:0,w:b.width,h:b.height};return usarZona();
+}
+$('foto-file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setImagen(f)};
+addEventListener('paste',e=>{const f=[...e.clipboardData?.files||[]].find(f=>f.type.startsWith('image/'));if(!f||!conImagen()||$('foto-file').disabled)return;e.preventDefault();setImagen(f)});
+$('recortar').onclick=()=>{const si=!foto.classList.contains('corta');if(!si){usarZona();return}++turno;imagen=null;modoCorte(true);say('foto-state','Arrastra sobre la imagen para marcar a la persona, con algo de espacio alrededor.');sync()};
+$('entera').onclick=()=>{zona={x:0,y:0,w:original.width,h:original.height};usarZona()};
+let desde=null;
+const punto=e=>{const r=foto.getBoundingClientRect(),en=(v,m)=>Math.max(0,Math.min(m,Math.round(v)));return {x:en((e.clientX-r.left)/r.width*foto.width,foto.width),y:en((e.clientY-r.top)/r.height*foto.height,foto.height)}};
+const marco=(a,b)=>({x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)});
+foto.onpointerdown=e=>{if(!foto.classList.contains('corta')||$('recortar').disabled)return;desde=punto(e);foto.setPointerCapture(e.pointerId)};
+foto.onpointermove=e=>{if(!desde)return;const m=marco(desde,punto(e));pintar();pincel.fillStyle='#000a';pincel.beginPath();pincel.rect(0,0,foto.width,foto.height);pincel.rect(m.x,m.y,m.w,m.h);pincel.fill('evenodd')};
+foto.onpointercancel=()=>{desde=null;pintar()};
+foto.onpointerup=e=>{if(!desde)return;const m=marco(desde,punto(e));desde=null;
+  if(m.w<20||m.h<20){pintar();return} // un clic suelto no recorta
+  zona={x:zona.x+m.x,y:zona.y+m.y,w:m.w,h:m.h};usarZona()};
+document.querySelectorAll('input[name=origen]').forEach(i=>i.onchange=()=>{$('base').pause();sync()});
+
 /* ---------- Vídeo base ---------- */
 function readDuration(url){return new Promise((ok,no)=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;
   v.onloadedmetadata=()=>{if(isFinite(v.duration))return ok(v.duration);v.ondurationchange=()=>isFinite(v.duration)&&ok(v.duration);v.currentTime=1e7}; // las grabaciones WebM no traen la duración
@@ -365,18 +422,19 @@ function explain(e){
   const d=typeof e.body==='string'?e.body:JSON.stringify(e.body?.detail??e.body??'');
   if(/balance|locked|exhausted/i.test(d))return 'La cuenta de fal.ai no tiene saldo. Cárgalo en fal.ai y vuelve a intentarlo.';
   if(e.status===401||e.status===403)return 'fal.ai no acepta esa clave. Cópiala otra vez, entera.';
-  if(e.status===422&&!redactando)return 'fal.ai no ha podido usar el vídeo o el audio. Comprueba que la cara se ve entera todo el tiempo. Detalle: '+d.slice(0,220);
+  if(e.status===422&&!redactando)return 'fal.ai no ha podido usar '+(conImagen()?'la imagen o el audio. Comprueba que se ve una sola cara, de frente y sin tapar.':'el vídeo o el audio. Comprueba que la cara se ve entera todo el tiempo.')+' Detalle: '+d.slice(0,220);
   return `fal.ai ha devuelto un error (${e.status}). Prueba más tarde. Detalle: ${d.slice(0,220)}`;
 }
 const stamp=t=>{const s=Math.round((Date.now()-t)/1000);return s<60?`${s} s`:`${Math.floor(s/60)} min ${s%60} s`};
 async function follow(){
-  const base=`https://queue.fal.run/${MODEL}/requests/${pending.id}`;let fails=0;
+  const base=`https://queue.fal.run/${pending.modelo.split('/').slice(0,2).join('/')}/requests/${pending.id}`; // sin el resto de la ruta del modelo
+  let fails=0;
   for(;;){
     let s;
     try{s=await fal(base+'/status');fails=0}
     catch(e){if(e instanceof FalError&&e.status<500&&e.status!==429){throw e}if(++fails>8)throw e;await wait(4000);continue}
     if(s.status==='COMPLETED')break;
-    say('msg',s.status==='IN_PROGRESS'?`Ajustando los labios… ${stamp(pending.t)}`:`En cola en fal.ai… ${stamp(pending.t)}`);
+    say('msg',s.status==='IN_PROGRESS'?`Creando el vídeo… ${stamp(pending.t)}`:`En cola en fal.ai… ${stamp(pending.t)}`);
     await wait(2500);
   }
   return fal(base);
@@ -386,15 +444,18 @@ $('go').onclick=async()=>{
   try{
     if(!pending){
       $('result').hidden=true;
-      if(!video.url){say('msg','Subiendo el vídeo…');video.url=await upload(video.blob,video.name)}
+      const im=conImagen(),modelo=im?IMG_MODEL:MODEL,coste=precio();let input;
+      if(im){if(!imagen.url){say('msg','Subiendo la imagen…');imagen.url=await upload(imagen.blob,'persona.jpg')}}
+      else if(!video.url){say('msg','Subiendo el vídeo…');video.url=await upload(video.blob,video.name)}
       if(!audio.url){say('msg','Subiendo la voz…');audio.url=await upload(audio.blob,'voz.wav')}
-      const input={video_url:video.url,audio_url:audio.url};if(audio.d>video.d)input.loop_mode='pingpong';
-      const q=await fal(`https://queue.fal.run/${MODEL}`,{method:'POST',body:JSON.stringify(input),headers:{'X-Fal-Object-Lifecycle-Preference':DAY}});
-      pending={id:encodeURIComponent(q.request_id),t:Date.now()};
+      if(im)input={image_url:imagen.url,audio_url:audio.url,resolution:'1080p'};
+      else{input={video_url:video.url,audio_url:audio.url};if(audio.d>video.d)input.loop_mode='pingpong'}
+      const q=await fal(`https://queue.fal.run/${modelo}`,{method:'POST',body:JSON.stringify(input),headers:{'X-Fal-Object-Lifecycle-Preference':DAY}});
+      pending={id:encodeURIComponent(q.request_id),t:Date.now(),modelo,coste};
     }
     const out=await follow(),url=out.video?.url;
     if(!/^https:\/\//.test(url||''))throw new FalError(500,'La respuesta no trae ningún vídeo');
-    const took=stamp(pending.t);pending=null;gastar(PRICE);
+    const took=stamp(pending.t);gastar(pending.coste);pending=null;
     $('final').src=url;$('save').href=url;$('save').removeAttribute('download');$('result').hidden=false;
     say('msg',`Vídeo creado en ${took}. Guárdalo hoy: fal.ai lo borrará al cabo de un día.`);
     try{const b=await (await fetch(url)).blob(),u=URL.createObjectURL(b);$('save').href=u;$('save').download=`avatar-${Date.now()}.mp4`}catch(e){/* el enlace directo sigue sirviendo */}
