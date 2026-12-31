@@ -32,6 +32,10 @@ Aplicación web que crea vídeos cortos (24 segundos como máximo) de un avatar 
 ## Privacidad
 
 - Usa solo caras y voces propias o con permiso.
+- Todo lo que se sube a fal.ai y todo vídeo que se crea caduca a las 24 horas (`DAY`). No quites esas cabeceras.
+- Las peticiones que llevan texto (respuestas o guion) se envían con `X-Fal-Store-IO: 0`, para que no queden 90 días en el historial de fal.ai.
+- No pongas `X-Fal-Store-IO: 0` en la petición del vídeo: fal.ai guardaría el resultado solo una hora y, si se corta la conexión, se perdería un vídeo ya pagado. Esa petición solo lleva enlaces que caducan.
+- Si añades un modelo o un proveedor, comprueba qué datos guarda y cuánto tiempo, y actualiza las notas de la aplicación.
 - No subas grabaciones de personas al repositorio. `.gitignore` excluye los formatos habituales de vídeo y audio, pero no las fotos.
 
 ## Al terminar un cambio

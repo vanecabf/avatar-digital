@@ -27,7 +27,7 @@ Al terminar, la aplicación añade abajo a la derecha el aviso «Vídeo y audio 
 
 **Para probar el aviso sin gastar saldo:** en «Crear», pulsa «Añadir el aviso a un vídeo» y elige uno que ya tengas. No hace falta la clave y no se envía nada.
 
-Guarda el vídeo el mismo día: se pide a fal.ai que lo borre al cabo de un día.
+Guarda el vídeo el mismo día: se pide a fal.ai que lo borre al cabo de un día. La descarga muestra los MB que lleva; con una conexión lenta puede tardar varios minutos.
 
 ## La clave de fal.ai
 
@@ -56,6 +56,16 @@ Cualquier cambio en el guion anula la validación y descarta la voz grabada, par
 
 El texto de `AVISO` se graba dentro de la imagen, así que se conserva al descargar o compartir el vídeo. Lo hace el navegador, gratis: `rotular()` reproduce el vídeo una vez, pinta el texto en cada fotograma y graba el resultado con su sonido. Si la pestaña queda oculta, se para y ofrece repetirlo; mientras tanto se puede guardar el original, sin aviso. El archivo es MP4 (H.264) si el navegador lo permite, y WebM si no.
 
+### Qué guarda fal.ai
+
+| Dato | Cuánto tiempo | Cómo se pide |
+| --- | --- | --- |
+| Imagen, vídeo base, voz y vídeo creado | 24 horas | Cabeceras con `DAY` |
+| Respuestas y guion enviados a la IA | No se guardan en el historial | `X-Fal-Store-IO: 0` |
+| Ficha del encargo del vídeo, con enlaces que ya no abren | 90 días | Valor de fal.ai por defecto |
+
+Comprobado el 31 de diciembre de 2026: la imagen, la voz y el vídeo de una prueba real ya no se podían abrir pasadas 24 horas. Esto solo cubre fal.ai: falta comprobar cuánto guarda HeyGen.
+
 ### Grabaciones guardadas
 
 Lo que se graba en la aplicación se guarda en el navegador (IndexedDB, base `avatar-grabaciones`). No se sube al repositorio ni a ningún servidor.
@@ -77,7 +87,9 @@ Los límites y el precio mostrado están al principio del `<script>`: `MAX`, `MA
 - [x] Vídeos y voces grabados que se pueden reutilizar en otra sesión
 - [x] Partir de una foto o un pantallazo con HeyGen Avatar 6 Turbo, probado con respuestas simuladas
 - [x] Aviso «Vídeo y audio generado con IA» dentro del vídeo, también para vídeos ya creados
-- [ ] Primera prueba real desde una imagen
+- [x] Primera prueba real desde una imagen
+- [x] Borrado a las 24 horas en fal.ai, comprobado con esa prueba
+- [ ] Texto fuera del historial de fal.ai y progreso de la descarga: hechos, falta la prueba real
 - [x] Decidido: se puede partir de una imagen o de un vídeo
 - [ ] Voz clonada: escribir el texto y recibir el vídeo
 - [ ] Servidor, acceso de usuarios y límites
