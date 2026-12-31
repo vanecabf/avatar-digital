@@ -70,6 +70,7 @@ Cada vídeo de 24 segundos cuesta unos **0,21 $** si partimos de un vídeo nuest
 - Cada usuario tiene un máximo de vídeos, para que nadie agote el saldo.
 - Las grabaciones guardadas se quedan en el navegador de cada persona, que puede descargarlas o borrarlas.
 - Avisamos de que las respuestas se envían a fal.ai al redactar con IA, y la cara y la voz al crear el vídeo realista. El ensayo gratis no envía nada.
+- fal.ai borra a las 24 horas la imagen, las grabaciones y el vídeo, y no guarda en su historial las respuestas ni el guion. Decidido el 31 de diciembre de 2026.
 - Solo se usan caras y voces propias o con permiso.
 
 ## Opciones en fal.ai y lo que cuestan
